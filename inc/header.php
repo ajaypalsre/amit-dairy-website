@@ -1,5 +1,5 @@
 <?php
-define('ADMIN_IMAGE_URL', '/amit-dairy/public/storage/');
+define('ADMIN_IMAGE_URL', '/Anuj-folder/amit_dairy/public/storage/');
 ob_start();
 ?>
 

@@ -3,6 +3,14 @@ session_start();
 
 // Check if cart_data was sent
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cart_data'])) {
+
+    // ✅ Pincode Protection
+    if (!isset($_SESSION['delivery_pincode'])) {
+        $_SESSION['error'] = "Please verify your delivery pincode first.";
+        header("Location: ../order-history");
+        exit;
+    }
+
     $cartData = json_decode($_POST['cart_data'], true);
 
     if (is_array($cartData)) {

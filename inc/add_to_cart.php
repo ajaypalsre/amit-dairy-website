@@ -7,6 +7,7 @@ $quantity    = isset($_POST['quantity']) ? (int)$_POST['quantity'] : 0;
 $boxId       = $_POST['box_id'] ?? 'none';
 $customText  = trim($_POST['custom_text'] ?? '');
 $boxQty      = isset($_POST['box_qty']) ? (int)$_POST['box_qty'] : 1;
+$selectedType= isset($_POST['selected_type']) ? (int)$_POST['selected_type'] : 0;
 $isGuest     = isset($_POST['as_guest']) && $_POST['as_guest'] == 1;
 
 // Not logged in check
@@ -30,13 +31,25 @@ if ($productId > 0 && $quantity > 0) {
         exit;
     }
 
+    $baseWeight = floatval(preg_replace('/[^0-9.]/', '', $product['weight']));
+    if ($baseWeight <= 0) $baseWeight = 1000;
+    
+    $finalPrice = floatval($product['discount_price']);
+    $finalWeight = $product['weight'];
+    if ($selectedType > 0) {
+        $finalPrice = ($selectedType / $baseWeight) * $finalPrice;
+        $finalWeight = $selectedType . ' gram';
+    }
+
+    $uniqueType = $selectedType > 0 ? '_' . $selectedType : '';
+
     if (!isset($_SESSION['cart'])) {
         $_SESSION['cart'] = [];
     }
 
     // Handle Custom Box
     if ($boxId === 'custom') {
-        $cartKey = $productId . '_custom';
+        $cartKey = $productId . $uniqueType . '_custom';
         if (isset($_SESSION['cart'][$cartKey])) {
             $_SESSION['cart'][$cartKey]['quantity'] += $quantity;
             $_SESSION['cart'][$cartKey]['box_qty'] += $boxQty;
@@ -44,9 +57,9 @@ if ($productId > 0 && $quantity > 0) {
             $_SESSION['cart'][$cartKey] = [
                 'product_id'     => $product['id'],
                 'product_name'   => $product['name'],
-                'product_price'  => $product['discount_price'],
+                'product_price'  => $finalPrice,
                 'product_image'  => $product['product_image'],
-                'product_weight' => $product['weight'],
+                'product_weight' => $finalWeight,
                 'quantity'       => $quantity,
                 'box_id'         => 'custom',
                 'box_name'       => 'Custom Box',
@@ -68,7 +81,7 @@ if ($productId > 0 && $quantity > 0) {
             exit;
         }
 
-        $cartKey = $productId . '_' . $boxId;
+        $cartKey = $productId . $uniqueType . '_' . $boxId;
 
         if (isset($_SESSION['cart'][$cartKey])) {
             $_SESSION['cart'][$cartKey]['quantity'] += $quantity;
@@ -77,9 +90,9 @@ if ($productId > 0 && $quantity > 0) {
             $_SESSION['cart'][$cartKey] = [
                 'product_id'     => $product['id'],
                 'product_name'   => $product['name'],
-                'product_price'  => $product['discount_price'],
+                'product_price'  => $finalPrice,
                 'product_image'  => $product['product_image'],
-                'product_weight' => $product['weight'],
+                'product_weight' => $finalWeight,
                 'quantity'       => $quantity,
                 'box_id'         => $box['id'],
                 'box_name'       => $box['box_name'],
@@ -92,7 +105,7 @@ if ($productId > 0 && $quantity > 0) {
 
     } else {
         // No Box selected
-        $cartKey = $productId . '_none';
+        $cartKey = $productId . $uniqueType . '_none';
 
         if (isset($_SESSION['cart'][$cartKey])) {
             $_SESSION['cart'][$cartKey]['quantity'] += $quantity;
@@ -100,9 +113,9 @@ if ($productId > 0 && $quantity > 0) {
             $_SESSION['cart'][$cartKey] = [
                 'product_id'     => $product['id'],
                 'product_name'   => $product['name'],
-                'product_price'  => $product['discount_price'],
+                'product_price'  => $finalPrice,
                 'product_image'  => $product['product_image'],
-                'product_weight' => $product['weight'],
+                'product_weight' => $finalWeight,
                 'quantity'       => $quantity,
                 'box_id'         => null,
                 'box_name'       => null,

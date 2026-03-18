@@ -27,6 +27,7 @@ if (isset($_POST['product_id']) && isset($_POST['quantity']) && isset($_POST['bo
     $box_id = $_POST['box_id'];
     $custom_text = trim($_POST['custom_text'] ?? '');
     $box_qty = (int) ($_POST['box_qty'] ?? 1);
+    $selected_type = isset($_POST['selected_type']) ? (int)$_POST['selected_type'] : 0;
 
     $stmt = $conn->prepare("SELECT * FROM products WHERE id = ?");
     $stmt->execute([$product_id]);
@@ -53,8 +54,16 @@ if (isset($_POST['product_id']) && isset($_POST['quantity']) && isset($_POST['bo
         }
     }
 
+    $baseWeight = floatval(preg_replace('/[^0-9.]/', '', $product['weight']));
+    if ($baseWeight <= 0) $baseWeight = 1000;
+    
     $product_price = floatval($product['discount_price']);
-    $subtotal = ($product_price + $box_price) * $quantity;
+    $product_weight = $product['weight'] ?? '-';
+    if ($selected_type > 0) {
+        $product_price = ($selected_type / $baseWeight) * $product_price;
+        $product_weight = $selected_type . ' gram';
+    }
+    $subtotal = ($product_price * $quantity) + ($box_price * $box_qty);
 
     if ($subtotal < $minAmount) {
         http_response_code(400);
@@ -67,7 +76,7 @@ if (isset($_POST['product_id']) && isset($_POST['quantity']) && isset($_POST['bo
         'product_name' => $product['name'],
         'product_price' => $product_price,
         'product_image' => $product['product_image'],
-        'product_weight' => $product['weight'] ?? '-',
+        'product_weight' => $product_weight,
         'quantity' => $quantity,
         'box_name' => $box_name,
         'box_price' => $box_price,
@@ -140,12 +149,6 @@ $order_code = 'ORD-' . time() . '-' . $user_id;
 
 
 
-
-
-
-
-
-
 // ✅ Order Process
 try {
     //
@@ -158,6 +161,7 @@ try {
         $box_name = $_POST['box_name'] ?? '-';
         $box_price = floatval($_POST['box_price'] ?? 0);
         $custom_box_text = trim($_POST['custom_box_text'] ?? '');
+        $selected_type = isset($_POST['selected_type']) ? (int)$_POST['selected_type'] : 0;
 
         $stmt = $conn->prepare("SELECT * FROM products WHERE id = ?");
         $stmt->execute([$product_id]);
@@ -169,12 +173,22 @@ try {
             exit;
         }
 
+        $baseWeight = floatval(preg_replace('/[^0-9.]/', '', $product['weight']));
+        if ($baseWeight <= 0) $baseWeight = 1000;
+        
+        $finalPrice = floatval($product['discount_price']);
+        $finalWeight = $product['weight'] ?? '-';
+        if ($selected_type > 0) {
+            $finalPrice = ($selected_type / $baseWeight) * $finalPrice;
+            $finalWeight = $selected_type . ' gram';
+        }
+
         $product_json = [
             'product_id' => $product['id'],
             'product_name' => $product['name'],
-            'product_price' => floatval($product['discount_price']),
+            'product_price' => $finalPrice,
             'product_image' => $product['product_image'],
-            'product_weight' => $product['weight'] ?? '-',
+            'product_weight' => $finalWeight,
             'quantity' => $quantity,
             'box_name' => $box_name,
             'box_price' => $box_price,
@@ -182,7 +196,7 @@ try {
             'box_qty' => $box_qty,
         ];
 
-        $subtotal = ($product_json['product_price'] + $product_json['box_price']) * $quantity;
+        $subtotal = ($product_json['product_price'] * $quantity) + ($product_json['box_price'] * $box_qty);
 
         if ($subtotal < $minAmount) {
             http_response_code(400);
@@ -280,7 +294,7 @@ try {
         $boxQty = (int) ($item['box_qty'] ?? 0);
         $price = floatval($item['product_price'] ?? 0);
         $box = floatval($item['box_price'] ?? 0);
-        $subtotal += ($price + $box) * $qty;
+        $subtotal += ($price * $qty) + ($box * $boxQty);
         $totalBoxCount += $boxQty;
     }
 
@@ -378,7 +392,7 @@ function handlePayment($paymentMethod, $amount, $orderCode, $userId)
             return [
                 'success' => true,
                 'message' => 'Order placed successfully! Pay ₹' . number_format($amount, 2) . ' on delivery.',
-                'redirect_url' => 'cart?payment=success&order_code=' . $orderCode . '&amount=' . $amount
+                'redirect_url' => 'cart?payment=success&order_code=' . $orderCode . '&amount=' . $amount . '&payment_method=cod'
             ];
 
         case 'online':
@@ -418,7 +432,7 @@ function handlePayment($paymentMethod, $amount, $orderCode, $userId)
             return [
                 'success' => true,
                 'message' => 'Payment completed from wallet balance.',
-                'redirect_url' => 'cart?payment=success&order_code=' . $orderCode . '&amount=' . number_format($amount, 2)
+                'redirect_url' => 'cart?payment=success&order_code=' . $orderCode . '&amount=' . number_format($amount, 2) . '&payment_method=wallet'
             ];
 
         default:

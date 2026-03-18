@@ -229,6 +229,63 @@ require_once 'inc/db.php';
     .header {
       z-index: 1030 !important;
     }
+    /* Pincode Check Styles */
+    .pincode-check-container {
+      background: #fdfaf0;
+      border: 1px solid #d1a94a66;
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 20px;
+    }
+
+    .pincode-input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .pincode-input {
+      flex: 1;
+      border: 1px solid #d1a94a;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .pincode-input:focus {
+      box-shadow: 0 0 0 2px rgba(209, 169, 74, 0.2);
+    }
+
+    .btn-check-pincode {
+      background: #d1a94a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 20px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .btn-check-pincode:hover {
+      background: #b08a2a;
+    }
+
+    .pincode-status {
+      font-size: 13px;
+      margin-top: 5px;
+      display: none;
+    }
+
+    .pincode-status.success {
+      color: #198754;
+      display: block;
+    }
+
+    .pincode-status.error {
+      color: #dc3545;
+      display: block;
+    }
   </style>
 
   <script>
@@ -325,7 +382,7 @@ require_once 'inc/db.php';
                 <h4>Product Code:
                   <?= htmlspecialchars($product['product_code']) ?>
                 </h4>
-                <h4>Price: <del>₹
+                <h4>Price: <del class="original-price">₹
                     <?= htmlspecialchars($product['price']) ?>
                   </del></h4>
                 <h4>Discounted Price: ₹<span class="dynamic-price">
@@ -368,6 +425,21 @@ require_once 'inc/db.php';
                     </select>
                   </div>
                 <?php endif; ?>
+              </div>
+
+              <!-- Pincode Delivery Availability Check -->
+              <div class="pincode-check-container">
+                <label class="form-label fw-bold mb-2">Check Delivery Availability</label>
+                <div class="pincode-input-group">
+                  <input type="text" class="pincode-input" id="deliveryPincode" placeholder="Enter Pincode" maxlength="6" 
+                         value="<?= $_SESSION['delivery_pincode'] ?? '' ?>">
+                  <button type="button" class="btn-check-pincode" id="checkPincodeBtn">Check</button>
+                </div>
+                <div id="pincodeStatusMsg" class="pincode-status <?= isset($_SESSION['delivery_pincode']) ? 'success' : '' ?>">
+                  <?php if(isset($_SESSION['delivery_pincode'])): ?>
+                    <i class="bi bi-check-circle-fill me-1"></i>Delivery available to <?= $_SESSION['delivery_pincode'] ?>
+                  <?php endif; ?>
+                </div>
               </div>
 
               <div class="container d-flex gap-4 mt-4 px-0">
@@ -562,7 +634,6 @@ require_once 'inc/db.php';
                       <div class="payment-name">Cash on Delivery</div>
                       <div class="payment-desc">Pay when you receive your order</div>
                     </div>
-                    <div class="payment-fee">₹0</div>
                   </label>
                 </div>
 
@@ -575,7 +646,6 @@ require_once 'inc/db.php';
                       <div class="payment-name">Online Payment</div>
                       <div class="payment-desc">Credit/Debit Card, UPI, Net Banking</div>
                     </div>
-                    <div class="payment-fee">₹0</div>
                   </label>
                 </div>
 
@@ -588,7 +658,6 @@ require_once 'inc/db.php';
                       <div class="payment-name">UPI Payment</div>
                       <div class="payment-desc">Google Pay, PhonePe, Paytm, BHIM</div>
                     </div>
-                    <div class="payment-fee">₹0</div>
                   </label>
                 </div>
               </div>
@@ -607,6 +676,23 @@ require_once 'inc/db.php';
               <div class="alert alert-success">
                 <h6><i class="bi bi-info-circle me-2"></i>Cash on Delivery</h6>
                 <p class="mb-0 small">Pay the exact amount when your order is delivered. No additional charges.</p>
+              </div>
+            </div>
+
+            <!-- Total Amount Display -->
+            <div class="mb-4 p-3 bg-light rounded-3 border">
+              <div class="d-flex justify-content-between mb-2 small text-muted">
+                 <span id="buynowProductBreakdownLabel">Product:</span>
+                 <span id="buynowProductBreakdownPrice">₹0.00</span>
+              </div>
+              <div class="d-flex justify-content-between mb-2 small text-muted" id="buynowBoxBreakdownRow" style="display: none;">
+                 <span id="buynowBoxBreakdownLabel">Box Option:</span>
+                 <span id="buynowBoxBreakdownPrice">₹0.00</span>
+              </div>
+              <hr class="my-2" style="border-top: 1px dashed #ccc; background: transparent;">
+              <div class="d-flex justify-content-between align-items-center mt-2">
+                <span class="fw-bold text-dark">Total Payable Amount:</span>
+                <span class="fw-bold fs-5 text-success" id="buynowTotalAmount">₹0.00</span>
               </div>
             </div>
 
@@ -775,6 +861,60 @@ require_once 'inc/db.php';
         }
       }
 
+      // ========== PINCODE VERIFICATION ==========
+      function initPincodeCheck() {
+        const checkBtn = document.getElementById('checkPincodeBtn');
+        const pincodeInput = document.getElementById('deliveryPincode');
+        const statusMsg = document.getElementById('pincodeStatusMsg');
+
+        if (!checkBtn || !pincodeInput || !statusMsg) return;
+
+        checkBtn.addEventListener('click', function() {
+          const pincode = pincodeInput.value.trim();
+          
+          if (!pincode || pincode.length !== 6 || isNaN(pincode)) {
+            statusMsg.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Please enter a valid 6-digit pincode';
+            statusMsg.className = 'pincode-status error';
+            return;
+          }
+
+          checkBtn.disabled = true;
+          checkBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+          const formData = new FormData();
+          formData.append('pincode', pincode);
+
+          fetch('inc/verify_pincode', {
+            method: 'POST',
+            body: formData
+          })
+          .then(res => res.json())
+          .then(data => {
+            checkBtn.disabled = false;
+            checkBtn.innerHTML = 'Check';
+            
+            if (data.status) {
+              statusMsg.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' + data.message;
+              statusMsg.className = 'pincode-status success';
+              window.isPincodeVerified = true;
+            } else {
+              statusMsg.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>' + data.message;
+              statusMsg.className = 'pincode-status error';
+              window.isPincodeVerified = false;
+            }
+          })
+          .catch(err => {
+            checkBtn.disabled = false;
+            checkBtn.innerHTML = 'Check';
+            console.error('Pincode check error:', err);
+            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to verify pincode' });
+          });
+        });
+
+        // Pre-verified check
+        window.isPincodeVerified = <?= isset($_SESSION['delivery_pincode']) ? 'true' : 'false' ?>;
+      }
+
       // ========== ADD TO CART ==========
       function initAddToCart() {
         const addToCartBtn = document.querySelector('.add-to-cart-btn');
@@ -785,6 +925,17 @@ require_once 'inc/db.php';
 
         newBtn.addEventListener('click', function (e) {
           e.preventDefault();
+
+          if (!window.isPincodeVerified) {
+            Swal.fire({
+              icon: 'warning',
+              title: 'Check Delivery',
+              text: 'Please check delivery availability for your pincode first.',
+              confirmButtonColor: '#d1a94a'
+            });
+            document.getElementById('deliveryPincode').focus();
+            return;
+          }
 
           const productId = this.dataset.productId;
           const categoryId = this.dataset.categoryId;
@@ -828,6 +979,17 @@ require_once 'inc/db.php';
           e.preventDefault();
           e.stopPropagation(); // Stop event bubbling
 
+          if (!window.isPincodeVerified) {
+            Swal.fire({
+              icon: 'warning',
+              title: 'Check Delivery',
+              text: 'Please check delivery availability for your pincode first.',
+              confirmButtonColor: '#d1a94a'
+            });
+            document.getElementById('deliveryPincode').focus();
+            return;
+          }
+
           // LOGIN CHECK
           const isLoggedIn = <?= isset($_SESSION['user_id']) ? 'true' : 'false' ?>;
           if (!isLoggedIn) {
@@ -857,9 +1019,13 @@ require_once 'inc/db.php';
 
           let productQty = qtyInput ? parseInt(qtyInput.value, 10) || 1 : 1;
           let selectedType = typeSelect ? parseInt(typeSelect.value, 10) || 1000 : 1000;
+          
+          let baseWeightStr = '<?= htmlspecialchars($product['weight']) ?>';
+          let baseWeight = parseFloat(baseWeightStr.replace(/[^0-9.]/g, '')) || 1000;
+          if(baseWeight === 0) baseWeight = 1;
 
           // Calculate total price
-          let totalPrice = (selectedType / 1000) * price * productQty;
+          let totalPrice = (selectedType / baseWeight) * price * productQty;
 
           // MINIMUM ORDER CHECK
           fetch('inc/fetch_settings.php?type=min_order')
@@ -1047,6 +1213,47 @@ require_once 'inc/db.php';
         document.getElementById('buynow_number_of_boxes').value = boxQty || 1;
         document.getElementById('buynow_selected_type').value = selectedType;
 
+        // Calculate and set total amount
+        let baseWeightStr = '<?= htmlspecialchars($product['weight']) ?>';
+        let baseWeight = parseFloat(baseWeightStr.replace(/[^0-9.]/g, '')) || 1000;
+        if(baseWeight === 0) baseWeight = 1;
+
+        let basePrice = parseFloat('<?= htmlspecialchars($product['discount_price']) ?>') || 0;
+        let adjustedPrice = (selectedType / baseWeight) * basePrice;
+
+        let productTotal = adjustedPrice * productQty;
+        let actualBoxQty = boxQty || 1;
+        let boxTotal = boxPrice * actualBoxQty;
+        let totalAmount = productTotal + boxTotal;
+
+        let totalElement = document.getElementById('buynowTotalAmount');
+        if (totalElement) {
+          totalElement.textContent = '₹' + totalAmount.toFixed(2);
+        }
+
+        let pLabel = document.getElementById('buynowProductBreakdownLabel');
+        let pPrice = document.getElementById('buynowProductBreakdownPrice');
+        if (pLabel && pPrice) {
+          let typeLabel = selectedType === 1000 ? '1kg' : selectedType + 'g';
+          pLabel.textContent = `Product (${typeLabel} x ${productQty}):`;
+          pPrice.textContent = '₹' + productTotal.toFixed(2);
+        }
+
+        let bRow = document.getElementById('buynowBoxBreakdownRow');
+        let bLabel = document.getElementById('buynowBoxBreakdownLabel');
+        let bPrice = document.getElementById('buynowBoxBreakdownPrice');
+        if (bRow && bLabel && bPrice) {
+          if (boxId !== 'none' || boxPrice > 0) {
+            bRow.style.display = 'flex';
+            let bNameDisplay = boxName;
+            if (boxId === 'custom') bNameDisplay = 'Custom Box';
+            bLabel.textContent = `${bNameDisplay} (x${actualBoxQty}):`;
+            bPrice.textContent = '₹' + boxTotal.toFixed(2);
+          } else {
+            bRow.style.display = 'none';
+          }
+        }
+
         // Show modal
         const modal = new bootstrap.Modal(document.getElementById('buyNowCheckoutModal'));
         modal.show();
@@ -1068,9 +1275,10 @@ require_once 'inc/db.php';
           if (window.buyNowOrderSubmitting) return;
           window.buyNowOrderSubmitting = true;
 
+          const formData = new FormData(this);
           fetch('inc/place_order', {
             method: 'POST',
-            body: new FormData(this)
+            body: formData
           })
             .then(res => res.json())
             .then(data => {
@@ -1084,15 +1292,31 @@ require_once 'inc/db.php';
                 if (modal) modal.hide();
 
                 if (data.payment_redirect) {
-                  // Online payment
-                  Swal.fire({
-                    icon: 'info',
-                    title: 'Payment Required',
-                    text: data.message,
-                    confirmButtonText: 'Proceed to Payment'
-                  }).then(() => {
+                  const paymentMethod = formData.get('payment_method');
+                  if (paymentMethod === 'cod') {
+                    // COD - Show success with Cancel button
+                    Swal.fire({
+                      icon: 'success',
+                      title: 'Order Placed Successfully!',
+                      html: `<p>Order Code: <strong>${data.order_code || ''}</strong></p><p>Delivery: Within 2 days</p>`,
+                      confirmButtonText: 'Continue Shopping',
+                      showCancelButton: true,
+                      cancelButtonText: 'Cancel',
+                      confirmButtonColor: '#d1a94a',
+                      cancelButtonColor: '#6c757d',
+                      allowOutsideClick: false
+                    }).then((result) => {
+                      if (result.isConfirmed) {
+                        window.location.href = data.payment_redirect;
+                      } else {
+                        window.scrollTo(0, 0);
+                        window.location.href = window.location.pathname + window.location.search;
+                      }
+                    });
+                  } else {
+                    // Online payment - redirect directly without popup
                     window.location.href = data.payment_redirect;
-                  });
+                  }
                 } else {
                   // COD - Show success and redirect to home
                   Swal.fire({
@@ -1490,6 +1714,7 @@ require_once 'inc/db.php';
 
       // ========== INITIALIZE EVERYTHING ==========
       function init() {
+        initPincodeCheck();
         initPriceCalculation();
         initAddToCart();
         initBuyNow();

@@ -1,27 +1,32 @@
 <?php
+ob_start();
+session_start();
 require 'db.php'; // PDO connection
 
 header('Content-Type: application/json');
+ob_clean();
 
 $pincode = trim($_POST['pincode'] ?? '');
 
 if (!preg_match('/^\d{6}$/', $pincode)) {
-    echo json_encode(['status' => false]);
+    echo json_encode(['status' => false, 'message' => 'Invalid pincode format.']);
     exit;
 }
 
 try {
-    $stmt = $conn->query("SELECT pincode FROM pincodes");
+    // Check if the pincode exists and is active
+    $stmt = $conn->prepare("SELECT pincode FROM pincodes WHERE pincode = ? AND status = 'active'");
+    $stmt->execute([$pincode]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
     
     if ($row) {
-        $validPincodes = preg_split('/[\s,]+/', $row['pincode']);
-        echo json_encode(['status' => in_array($pincode, $validPincodes)]);
+        $_SESSION['delivery_pincode'] = $pincode;
+        echo json_encode(['status' => true, 'message' => 'Delivery available to ' . $pincode]);
         exit;
     }
 
-    echo json_encode(['status' => false]);
+    echo json_encode(['status' => false, 'message' => 'Sorry, we do not deliver to this location.']);
 } catch (PDOException $e) {
     error_log("Pincode check failed: " . $e->getMessage());
-    echo json_encode(['status' => false]);
+    echo json_encode(['status' => false, 'message' => 'Database error. Please try again.']);
 }

@@ -7,14 +7,25 @@ require_once 'inc/config.php';
 if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
   $order_code = $_GET['order_code'] ?? '';
   $amount = $_GET['amount'] ?? 0;
+  $payment_method = $_GET['payment_method'] ?? '';
+
+  $swalIcon = 'success';
+  $swalTitle = 'Payment Successful!';
+  $swalHtml = "<p>Your payment of ₹" . number_format($amount, 2) . " has been processed successfully.</p>";
+
+  if ($payment_method === 'cod') {
+    $swalTitle = 'Order Placed Successfully!';
+    $swalHtml = "<p>Your order for ₹" . number_format($amount, 2) . " has been placed successfully.</p>
+                 <p>Please pay the amount on delivery.</p>";
+  }
 
   echo "<script>
         document.addEventListener('DOMContentLoaded', function() {
             Swal.fire({
-                icon: 'success',
-                title: 'Payment Successful!',
+                icon: '$swalIcon',
+                title: '$swalTitle',
                 html: `
-                    <p>Your payment of ₹" . number_format($amount, 2) . " has been processed successfully.</p>
+                    $swalHtml
                     <p><strong>Order Code:</strong> " . htmlspecialchars($order_code) . "</p>
                     <p>Your order will be delivered within 2 days.</p>
                 `,
@@ -959,7 +970,6 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
                       <div class="payment-name">Cash on Delivery</div>
                       <div class="payment-desc">Pay when you receive your order</div>
                     </div>
-                    <div class="payment-fee">₹0</div>
                   </label>
                 </div>
 
@@ -974,7 +984,6 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
                       <div class="payment-name">Online Payment</div>
                       <div class="payment-desc">Credit/Debit Card, UPI, Net Banking</div>
                     </div>
-                    <div class="payment-fee">₹0</div>
                   </label>
                 </div>
 
@@ -989,7 +998,6 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
                       <div class="payment-name">UPI Payment</div>
                       <div class="payment-desc">Google Pay, PhonePe, Paytm, BHIM</div>
                     </div>
-                    <div class="payment-fee">₹0</div>
                   </label>
                 </div>
               </div>
@@ -1008,6 +1016,44 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
               <div class="alert alert-success">
                 <h6><i class="bi bi-info-circle me-2"></i>Cash on Delivery</h6>
                 <p class="mb-0 small">Pay when you receive your order.</p>
+              </div>
+            </div>
+
+            <!-- Total Amount Display -->
+            <div class="mb-4 p-3 bg-light rounded-3 border">
+              <?php 
+              $deliveryCharges = 0; 
+              foreach ($cartItems as $item):
+                $qty = (int)($item['quantity'] ?? 1);
+                $pPrice = floatval($item['product_price'] ?? 0);
+                $pTotal = $pPrice * $qty;
+                $weight = $item['product_weight'] ?? '';
+              ?>
+              <div class="d-flex justify-content-between mb-1 small text-muted">
+                 <span><?= htmlspecialchars($item['product_name']) ?> (<?= $weight ?> x <?= $qty ?>):</span>
+                 <span>₹<?= number_format($pTotal, 2) ?></span>
+              </div>
+              
+              <?php 
+                if (!empty($item['box_name']) && $item['box_name'] !== '-'):
+                  $bPrice = floatval($item['box_price'] ?? 0);
+                  $bQty = (int)($item['box_qty'] ?? 1);
+                  $bTotal = $bPrice * $bQty;
+              ?>
+              <div class="d-flex justify-content-between mb-1 small text-muted">
+                 <span><?= htmlspecialchars($item['box_name']) ?> (x<?= $bQty ?>):</span>
+                 <span>₹<?= number_format($bTotal, 2) ?></span>
+              </div>
+              <?php endif; endforeach; ?>
+
+              <div class="d-flex justify-content-between mt-2 text-muted" style="font-size: 0.875rem;">
+                 <span>Delivery Charges:</span>
+                 <span><?= $deliveryCharges == 0 ? 'Free' : '₹' . number_format($deliveryCharges, 2) ?></span>
+              </div>
+              <hr class="my-2" style="border-top: 1px dashed #ccc; background: transparent;">
+              <div class="d-flex justify-content-between align-items-center mt-2">
+                <span class="fw-bold text-dark">Total Payable Amount:</span>
+                <span class="fw-bold fs-5 text-success" id="cartTotalAmount">₹<?= number_format($subtotal + $deliveryCharges, 2) ?></span>
               </div>
             </div>
 
@@ -1242,15 +1288,29 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
 
               if (data.success) {
                 if (data.payment_redirect) {
-                  Swal.fire({
-                    icon: 'info',
-                    title: 'Payment Required',
-                    text: data.message,
-                    confirmButtonText: 'Proceed to Payment',
-                    allowOutsideClick: false
-                  }).then(() => {
+                  const paymentMethod = formData.get('payment_method');
+                  if (paymentMethod === 'cod') {
+                    Swal.fire({
+                      icon: 'success',
+                      title: 'Order Placed Successfully!',
+                      text: data.message,
+                      confirmButtonText: 'Continue Shopping',
+                      showCancelButton: true,
+                      cancelButtonText: 'Cancel',
+                      confirmButtonColor: '#d1a94a',
+                      cancelButtonColor: '#6c757d',
+                      allowOutsideClick: false
+                    }).then((result) => {
+                      if (result.isConfirmed) {
+                        window.location.href = data.payment_redirect;
+                      } else {
+                        window.scrollTo(0, 0);
+                        window.location.href = 'cart';
+                      }
+                    });
+                  } else {
                     window.location.href = data.payment_redirect;
-                  });
+                  }
                 } else {
                   Swal.fire({
                     icon: 'success',

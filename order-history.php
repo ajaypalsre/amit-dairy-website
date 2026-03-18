@@ -275,6 +275,14 @@ $profileImage = $user['profile_image'] ?? '';
             <p class="text-muted small">Review and manage your past orders</p>
           </div>
 
+          <?php if (isset($_SESSION['error'])): ?>
+            <div class="alert alert-danger alert-dismissible fade show mb-4 rounded-4" role="alert">
+              <?= htmlspecialchars($_SESSION['error']) ?>
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <?php unset($_SESSION['error']); ?>
+          <?php endif; ?>
+
           <?php
           $stmt = $conn->prepare("SELECT * FROM orders WHERE user_id = :user_id ORDER BY created_at DESC");
           $stmt->execute(['user_id' => $user_id]);
@@ -323,7 +331,11 @@ $profileImage = $user['profile_image'] ?? '';
                     $productPrice = floatval($item['product_price'] ?? 0);
                     $boxPrice = floatval($item['box_price'] ?? 0);
                     $quantity = intval($item['quantity'] ?? 1);
-                    $lineTotal = ($productPrice + $boxPrice) * $quantity;
+                    $boxQty = intval($item['box_qty'] ?? 0);
+                    $boxName = trim($item['box_name'] ?? '-');
+                    $customText = trim($item['custom_text'] ?? '');
+                    
+                    $lineTotal = ($productPrice * $quantity) + ($boxPrice * $boxQty);
                     $orderTotal += $lineTotal;
                     ?>
                     <div class="d-flex align-items-center gap-3 mb-3">
@@ -337,6 +349,19 @@ $profileImage = $user['profile_image'] ?? '';
                           <?= $quantity ?> |
                           <?= htmlspecialchars($item['product_weight']) ?>
                         </div>
+                        <?php if ($boxName !== '-' && !empty($boxName)): ?>
+                          <div class="text-muted small mt-1">
+                            <i class="fa-solid fa-box fa-sm me-1"></i> Box: <?= htmlspecialchars($boxName) ?> 
+                            <?php if ($boxPrice > 0): ?>
+                              <span class="ms-1">(₹<?= number_format($boxPrice, 2) ?> x <?= $boxQty ?>)</span>
+                            <?php endif; ?>
+                          </div>
+                          <?php if (!empty($customText)): ?>
+                            <div class="text-muted small fst-italic">
+                              <i class="fa-solid fa-quote-left fa-xs me-1 text-light-muted"></i>"<?= htmlspecialchars($customText) ?>"
+                            </div>
+                          <?php endif; ?>
+                        <?php endif; ?>
                       </div>
                       <div class="fw-bold small text-primary">₹
                         <?= number_format($lineTotal, 2) ?>
@@ -347,7 +372,7 @@ $profileImage = $user['profile_image'] ?? '';
 
                 <div class="d-flex justify-content-between align-items-center">
                   <div class="Outfit">Total: <span class="text-primary fs-5 ms-1">₹
-                      <?= number_format($orderTotal, 2) ?>
+                      <?= number_format(floatval($order['subtotal']), 2) ?>
                     </span></div>
 
                   <form method="POST" action="inc/reorder" class="d-flex gap-2">
@@ -372,7 +397,64 @@ $profileImage = $user['profile_image'] ?? '';
 
   <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 
+  <?php
+  $isPincodeVerified = isset($_SESSION['delivery_pincode']) ? 'true' : 'false';
+  ?>
+
+  <!-- ✅ Pincode Modal for Reorder -->
+  <div class="modal fade" id="pincodeModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
+    aria-labelledby="pincodeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow-lg rounded-4 border-0">
+        <form id="pincodeForm">
+          <div class="modal-header text-white rounded-top-4" style="background-color: #D6B669;">
+            <h5 class="modal-title mx-auto">🚚 Delivery Check</h5>
+          </div>
+          <div class="modal-body p-4">
+            <p class="text-center mb-3 text-muted">Please verify your pincode to reorder items.</p>
+            <input type="text" class="form-control form-control-lg text-center fw-semibold border-primary" id="pincodeInput" maxlength="6" pattern="\d{6}" required>
+          </div>
+          <div class="modal-footer border-0">
+            <button type="submit" class="btn w-100 btn-lg rounded-pill" style="background-color: #D6B669;">Verify & Continue</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script>
+    window.isPincodeVerified = <?= $isPincodeVerified ?>;
+
+    document.querySelectorAll('.btn-reorder').forEach(btn => {
+      btn.addEventListener('click', function (e) {
+        if (!window.isPincodeVerified) {
+          e.preventDefault();
+          window.pendingForm = this.closest('form');
+          new bootstrap.Modal(document.getElementById('pincodeModal')).show();
+        }
+      });
+    });
+
+    document.getElementById('pincodeForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const pin = document.getElementById('pincodeInput').value.trim();
+      
+      const formData = new FormData();
+      formData.append('pincode', pin);
+
+      fetch('inc/verify_pincode', { method: 'POST', body: formData })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status) {
+            window.isPincodeVerified = true;
+            bootstrap.Modal.getInstance(document.getElementById('pincodeModal')).hide();
+            if (window.pendingForm) window.pendingForm.submit();
+          } else {
+            Swal.fire('Oops!', data.message || 'Delivery not available.', 'error');
+          }
+        });
+    });
+
     document.querySelectorAll('.cancel-btn').forEach(btn => {
       btn.addEventListener('click', function () {
         const orderId = this.dataset.id;
