@@ -368,10 +368,9 @@ require_once __DIR__ . '/inc/config.php';
       }
 
       .product-card .product-img {
-        height: 210px;
+        height: auto;
         object-fit: cover;
-        border-radius: 0;
-        /* 🔥 square corners */
+        border-radius: 10px;
         border-bottom: 3px solid #ffe066;
         background: #fffbe6;
         width: 100%;
@@ -523,18 +522,6 @@ require_once __DIR__ . '/inc/config.php';
       }
 
 
-      img {
-        border-radius: 0 !important;
-      }
-
-      .product-card {
-        border-radius: 0 !important;
-        overflow: visible !important;
-      }
-
-      .product-card .product-img {
-        border-radius: 0 !important;
-      }
 
       /* ✅ Pincode Check Styles */
       .pincode-check-container {
@@ -626,18 +613,19 @@ require_once __DIR__ . '/inc/config.php';
               </div>
             </div>
           </div>
-          
+
           <div class="col-lg-5">
             <!-- ✅ Persistent Pincode Delivery Availability Check -->
             <div class="pincode-check-container shadow-sm">
               <label class="form-label fw-bold mb-2 small text-muted">Delivery Check</label>
               <div class="pincode-input-group">
-                <input type="text" class="pincode-input" id="deliveryPincode" placeholder="Enter Pincode" maxlength="6" 
-                       value="<?= $_SESSION['delivery_pincode'] ?? '' ?>">
+                <input type="text" class="pincode-input" id="deliveryPincode" placeholder="Enter Pincode" maxlength="6"
+                  value="<?= $_SESSION['delivery_pincode'] ?? '' ?>">
                 <button type="button" class="btn-check-pincode" id="checkPincodeBtn">Check</button>
               </div>
-              <div id="pincodeStatusMsg" class="pincode-status <?= isset($_SESSION['delivery_pincode']) ? 'success' : '' ?>">
-                <?php if(isset($_SESSION['delivery_pincode'])): ?>
+              <div id="pincodeStatusMsg"
+                class="pincode-status <?= isset($_SESSION['delivery_pincode']) ? 'success' : '' ?>">
+                <?php if (isset($_SESSION['delivery_pincode'])): ?>
                   <i class="bi bi-check-circle-fill me-1"></i>Delivery available to <?= $_SESSION['delivery_pincode'] ?>
                 <?php endif; ?>
               </div>
@@ -768,7 +756,7 @@ require_once __DIR__ . '/inc/config.php';
     <!-- ✅ Box Selection Modal -->
     <div class="modal fade" id="boxSelectModal" tabindex="-1">
       <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content p-4">
+        <div class="modal-content p-2">
           <div id="box-options"></div>
         </div>
       </div>
@@ -829,23 +817,23 @@ require_once __DIR__ . '/inc/config.php';
             .then(boxes => {
               const boxOptions = document.getElementById('box-options');
               boxOptions.innerHTML = `
-        <div class="text-center mb-4">
+        <div class="text-center mb-1">
           <h5 class="fw-bold text-dark">Select a Sweet Box</h5>
-          <p class="text-muted">Choose from our pre-made boxes or create your own custom box</p>
+          <p class="text-muted mb-2">Choose from our pre-made boxes or create your own custom box</p>
         </div>
         <div class="row g-3 justify-content-center">
           ${boxes.map(box => `
             <div class="col-md-3 col-sm-4 col-6">
-              <div class="box-card text-center rounded border p-3 h-100" style="cursor: pointer; transition: all 0.3s ease;" data-box-id="${box.id}" data-box-name="${box.box_name}" data-box-price="${box.box_price}">
-                <img src="<?= $base_url ?>storage/${box.box_image}" alt="${box.box_name}" class="img-fluid rounded mb-2" style="height: 80px; width: 80px; object-fit: cover; border-radius: 0;">
+              <div class="box-card text-center rounded border p-2 h-100" style="cursor: pointer; transition: all 0.3s ease;" data-box-id="${box.id}" data-box-name="${box.box_name}" data-box-price="${box.box_price}">
+                <img src="<?= $base_url ?>storage/${box.box_image}" alt="${box.box_name}" class="img-fluid rounded mb-1" style="height: 60px; width: 60px; object-fit: cover; border-radius: 0;">
                 <div class="box_title fw-semibold" title="${box.box_name}">${box.box_name}</div>
                 <div class="box_price mt-1" style="background-color: #fef3c7; border-radius: 6px; padding: 4px 8px; display: inline-block; font-size: 12px;">₹ ${box.box_price}</div>
               </div>
             </div>
           `).join('')}
           <div class="col-md-3 col-sm-4 col-6">
-            <div class="box-card text-center rounded border border-warning p-3 h-100" style="cursor: pointer; background: #fff8e1; transition: all 0.3s ease;" data-box-id="custom">
-              <div class="d-flex align-items-center justify-content-center mb-2" style="height: 80px; background: #fffde7; border-radius: 8px;">
+            <div class="box-card text-center rounded border border-warning p-2 h-100" style="cursor: pointer; background: #fff8e1; transition: all 0.3s ease;" data-box-id="custom">
+              <div class="d-flex align-items-center justify-content-center mb-2" style="height: 60px; background: #fffde7; border-radius: 8px;">
                 <i class="bi bi-pencil-square text-warning fs-3"></i>
               </div>
               <div class="box_title text-warning fw-semibold">Custom Box</div>
@@ -853,7 +841,7 @@ require_once __DIR__ . '/inc/config.php';
             </div>
           </div>
         </div>
-        <div class="text-center mt-4">
+        <div class="text-center mt-2">
           <button id="confirmBoxBtn" class="btn btn-warning px-4 py-2 fw-semibold me-3" disabled>
             <i class="bi bi-cart-plus me-2"></i>Continue Shopping
           </button>
@@ -1038,7 +1026,7 @@ require_once __DIR__ . '/inc/config.php';
             </h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
-          <div class="modal-body p-4" id="box-options">
+          <div class="modal-body p-2" id="box-options">
             <!-- Box options will be injected here -->
           </div>
         </div>
@@ -1253,13 +1241,13 @@ require_once __DIR__ . '/inc/config.php';
   </main>
 
   <!-- ✅ Pincode Modal -->
-  <div class="modal fade" id="pincodeModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
-    aria-labelledby="pincodeModalLabel" aria-hidden="true">
+  <div class="modal fade" id="pincodeModal" tabindex="-1" aria-labelledby="pincodeModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow-lg rounded-4 border-0">
         <form id="pincodeForm" class="needs-validation" novalidate>
           <div class="modal-header text-white rounded-top-4" style="background-color: #D6B669;">
             <h5 class="modal-title mx-auto" id="pincodeModalLabel">🚚 Delivery Check</h5>
+            <button type="button" class="btn-close btn-close-white ms-0" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body p-4">
             <p class="text-center mb-3 text-muted">Please enter your 6-digit pincode to check delivery availability in
@@ -1289,9 +1277,9 @@ require_once __DIR__ . '/inc/config.php';
       const statusMsg = document.getElementById('pincodeStatusMsg');
 
       if (checkBtn && deliveryPincodeInput && statusMsg) {
-        checkBtn.addEventListener('click', function() {
+        checkBtn.addEventListener('click', function () {
           const pincode = deliveryPincodeInput.value.trim();
-          
+
           if (!pincode || pincode.length !== 6 || isNaN(pincode)) {
             statusMsg.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Invalid pincode';
             statusMsg.className = 'pincode-status error';
@@ -1308,29 +1296,29 @@ require_once __DIR__ . '/inc/config.php';
             method: 'POST',
             body: formData
           })
-          .then(res => res.json())
-          .then(data => {
-            checkBtn.disabled = false;
-            checkBtn.innerHTML = 'Check';
-            
-            if (data.status) {
-              statusMsg.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' + data.message;
-              statusMsg.className = 'pincode-status success';
-              window.isPincodeVerified = true;
-              window.verifiedPincode = pincode;
-              
-              // If there was a pending modal open, we might want to hide it, but it's fine
-            } else {
-              statusMsg.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>' + data.message;
-              statusMsg.className = 'pincode-status error';
-              window.isPincodeVerified = false;
-            }
-          })
-          .catch(err => {
-            checkBtn.disabled = false;
-            checkBtn.innerHTML = 'Check';
-            console.error('Pincode check error:', err);
-          });
+            .then(res => res.json())
+            .then(data => {
+              checkBtn.disabled = false;
+              checkBtn.innerHTML = 'Check';
+
+              if (data.status) {
+                statusMsg.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' + data.message;
+                statusMsg.className = 'pincode-status success';
+                window.isPincodeVerified = true;
+                window.verifiedPincode = pincode;
+
+                // If there was a pending modal open, we might want to hide it, but it's fine
+              } else {
+                statusMsg.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>' + data.message;
+                statusMsg.className = 'pincode-status error';
+                window.isPincodeVerified = false;
+              }
+            })
+            .catch(err => {
+              checkBtn.disabled = false;
+              checkBtn.innerHTML = 'Check';
+              console.error('Pincode check error:', err);
+            });
         });
       }
 
@@ -1363,7 +1351,7 @@ require_once __DIR__ . '/inc/config.php';
                 window.isPincodeVerified = true;
                 window.verifiedPincode = pin;
                 bootstrap.Modal.getInstance(modalEl).hide();
-                
+
                 Swal.fire({
                   icon: 'success',
                   title: 'Available!',
@@ -1411,65 +1399,65 @@ require_once __DIR__ . '/inc/config.php';
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: `category_id=${categoryId}`
       })
-      .then(res => res.json())
-      .then(boxes => {
-        const boxOptions = document.getElementById('box-options');
-        boxOptions.innerHTML = `
-          <div class="text-center mb-4">
+        .then(res => res.json())
+        .then(boxes => {
+          const boxOptions = document.getElementById('box-options');
+          boxOptions.innerHTML = `
+          <div class="text-center mb-1">
             <h5 class="fw-bold text-dark">Select a Sweet Box</h5>
-            <p class="text-muted">Choose from our pre-made boxes or create your own custom box</p>
+            <p class="text-muted mb-2">Choose from our pre-made boxes or create your own custom box</p>
           </div>
           <div class="row g-3 justify-content-center">
             ${boxes.map(box => `
               <div class="col-md-3 col-sm-4 col-6">
-                <div class="box-card text-center rounded border p-3 h-100" style="cursor: pointer;" data-box-id="${box.id}" data-box-name="${box.box_name}" data-box-price="${box.box_price}">
-                  <img src="storage/${box.box_image}" class="img-fluid rounded mb-2" style="height: 80px; width: 80px; object-fit: cover;">
+                <div class="box-card text-center rounded border p-2 h-100" style="cursor: pointer;" data-box-id="${box.id}" data-box-name="${box.box_name}" data-box-price="${box.box_price}">
+                  <img src="storage/${box.box_image}" class="img-fluid rounded mb-1" style="height: 60px; width: 60px; object-fit: cover;">
                   <div class="box_title fw-semibold">${box.box_name}</div>
                   <div class="box_price mt-1">₹ ${box.box_price}</div>
                 </div>
               </div>
             `).join('')}
             <div class="col-md-3 col-sm-4 col-6">
-              <div class="box-card text-center rounded border border-warning p-3 h-100" style="cursor: pointer; background: #fff8e1;" data-box-id="custom">
-                <div class="d-flex align-items-center justify-content-center mb-2" style="height: 80px; background: #fffde7;">
+              <div class="box-card text-center rounded border border-warning p-2 h-100" style="cursor: pointer; background: #fff8e1;" data-box-id="custom">
+                <div class="d-flex align-items-center justify-content-center mb-2" style="height: 60px; background: #fffde7;">
                   <i class="bi bi-pencil-square text-warning fs-3"></i>
                 </div>
                 <div class="box_title text-warning fw-semibold">Custom Box</div>
               </div>
             </div>
           </div>
-          <div class="text-center mt-4">
+          <div class="text-center mt-2">
             <button id="confirmBoxBtn" class="btn btn-warning px-4 py-2 fw-semibold me-3" disabled>Add to Cart</button>
             <button id="skipBoxBtn" class="btn btn-outline-secondary px-4 py-2">Skip</button>
           </div>
         `;
-        const modal = new bootstrap.Modal(document.getElementById('boxSelectModal'));
-        modal.show();
-        
-        let selectedBoxId = null;
-        let selectedBoxQty = 1;
-        let customBoxText = '';
-        let selectedBoxName = '';
-        let selectedBoxPrice = 0;
+          const modal = new bootstrap.Modal(document.getElementById('boxSelectModal'));
+          modal.show();
 
-        document.querySelectorAll('.box-card').forEach(option => {
-          option.addEventListener('click', () => {
-            document.querySelectorAll('.box-card').forEach(o => o.classList.remove('border-primary', 'shadow'));
-            option.classList.add('border-primary', 'shadow');
-            selectedBoxId = option.dataset.boxId;
-            selectedBoxName = option.dataset.boxName || '';
-            selectedBoxPrice = parseFloat(option.dataset.boxPrice) || 0;
-            document.getElementById('confirmBoxBtn').disabled = false;
+          let selectedBoxId = null;
+          let selectedBoxQty = 1;
+          let customBoxText = '';
+          let selectedBoxName = '';
+          let selectedBoxPrice = 0;
+
+          document.querySelectorAll('.box-card').forEach(option => {
+            option.addEventListener('click', () => {
+              document.querySelectorAll('.box-card').forEach(o => o.classList.remove('border-primary', 'shadow'));
+              option.classList.add('border-primary', 'shadow');
+              selectedBoxId = option.dataset.boxId;
+              selectedBoxName = option.dataset.boxName || '';
+              selectedBoxPrice = parseFloat(option.dataset.boxPrice) || 0;
+              document.getElementById('confirmBoxBtn').disabled = false;
+            });
           });
-        });
 
-        document.getElementById('confirmBoxBtn').onclick = () => {
-          submitToCart(productId, qty, selectedBoxId, modal, customBoxText, selectedBoxQty, selectedBoxName, selectedBoxPrice);
-        };
-        document.getElementById('skipBoxBtn').onclick = () => {
-          submitToCart(productId, qty, 'none', modal);
-        };
-      });
+          document.getElementById('confirmBoxBtn').onclick = () => {
+            submitToCart(productId, qty, selectedBoxId, modal, customBoxText, selectedBoxQty, selectedBoxName, selectedBoxPrice);
+          };
+          document.getElementById('skipBoxBtn').onclick = () => {
+            submitToCart(productId, qty, 'none', modal);
+          };
+        });
     }
   </script>
 

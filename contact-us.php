@@ -119,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     .info-list li {
       display: flex;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 10px;
       font-size: 15px;
       color: #444;
     }

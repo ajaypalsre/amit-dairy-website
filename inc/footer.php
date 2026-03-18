@@ -102,15 +102,16 @@
       <div class="col-lg-6">
         <div class="newsletter-box text-center">
           <h3 class="mb-3">Subscribe to Our Newsletter</h3>
-          <form id="newsletter-form" class="newsletter-form position-relative">
-            <input type="email" id="newsletter-email" class="form-control" placeholder="Enter your email address"
-              required>
-            <small id="emailError" style="color:red; display:none; margin-top:5px;">
+          <form id="newsletter-form" class="newsletter-form">
+            <div class="newsletter-input-group">
+              <input type="email" id="newsletter-email" class="form-control" placeholder="Enter your email address" required>
+              <button type="submit" class="btn btn-primary newsletter-submit-btn" id="subscribeBtn">
+                <span>Subscribe</span> <i class="bi bi-send ms-2"></i>
+              </button>
+            </div>
+            <small id="emailError" style="color:red; display:none; margin-top:5px; text-align: left; padding-left: 15px;">
               Please enter a valid email address
             </small>
-            <button type="submit" class="btn btn-primary subscribe-btn" id="subscribeBtn">
-              Subscribe <i class="bi bi-send ms-2"></i>
-            </button>
           </form>
 
           <!-- Message Display Area -->
@@ -223,35 +224,86 @@
     font-weight: 600;
   }
 
-  #newsletter-form input {
-    height: 50px;
-    border-radius: 25px;
-    padding: 0 20px;
+  .newsletter-form {
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .newsletter-input-group {
+    position: relative;
+    display: flex;
+    align-items: center;
+    background: #fff;
+    border-radius: 30px;
+    padding: 5px;
     border: 2px solid #d1a94a;
     transition: all 0.3s ease;
   }
 
-  #newsletter-form input:focus {
+  .newsletter-input-group:focus-within {
     border-color: #b38f3c;
     box-shadow: 0 0 0 0.2rem rgba(209, 169, 74, 0.25);
-    outline: none;
   }
 
-  .subscribe-btn {
+  #newsletter-form input {
+    width: 100%;
+    height: 44px;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 20px;
+    font-size: 1rem;
+    box-shadow: none !important;
+    outline: none !important;
+  }
+
+  .newsletter-submit-btn {
     background: linear-gradient(135deg, #d1a94a 0%, #c19a3a 100%);
     border: none;
-    padding: 12px 30px;
+    padding: 10px 25px;
     border-radius: 25px;
     font-weight: 600;
     color: white;
     transition: all 0.3s ease;
     box-shadow: 0 4px 15px rgba(209, 169, 74, 0.3);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .subscribe-btn:hover:not(:disabled) {
+  .newsletter-submit-btn:hover:not(:disabled) {
     background: linear-gradient(135deg, #c19a3a 0%, #b08a2a 100%);
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     box-shadow: 0 6px 20px rgba(209, 169, 74, 0.4);
+  }
+
+  /* Responsive Newsletter */
+  @media (max-width: 575.98px) {
+    .newsletter-input-group {
+      flex-direction: column;
+      background: transparent;
+      border: none;
+      padding: 0;
+      gap: 12px;
+    }
+
+    .newsletter-input-group:focus-within {
+      box-shadow: none;
+    }
+
+    #newsletter-form input {
+      background: #fff !important;
+      border: 2px solid #d1a94a !important;
+      border-radius: 25px;
+      height: 50px;
+      text-align: center;
+    }
+
+    .newsletter-submit-btn {
+      width: 100%;
+      height: 50px;
+      border-radius: 25px;
+    }
   }
 
   .subscribe-btn:disabled {

@@ -188,7 +188,9 @@ include("inc/header.php");
                                 let wishlistRow = document.getElementById('wishlist-row');
                                 let remainingItems = wishlistRow.querySelectorAll('.col-lg-4').length;
 
-                              if (remainingItems === 0)
+                                if (remainingItems === 0) {
+                                    location.reload();
+                                }
                             }, 500);
 
                             Swal.fire('Removed!', 'Item has been removed.', 'success');

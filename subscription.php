@@ -512,14 +512,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscription_id'])) {
             </div>
 
             <!-- Search & Filter Bar -->
-            <div class="row mb-4 justify-content-right">
+            <div class="row mb-4 justify-content-center">
                 <div class="col-lg-6 col-md-8 col-12">
                     <div class="d-flex flex-wrap gap-3 align-items-center justify-content-center p-3 rounded-4 shadow-sm"
                         style="background: linear-gradient(90deg, #fffbe6 0%, #fff3cd 100%); border: 2px solid #ffe066;">
                         <div class="flex-grow-1">
                             <input type="text" id="subscriptionSearch"
                                 class="form-control form-control-lg border-0 rounded-3"
-                                placeholder="🔍 Search please..."
+                                placeholder="Search here..."
                                 style="background: #fffde7; color: #b08a2a; font-weight: 500;">
                         </div>
                         <div>

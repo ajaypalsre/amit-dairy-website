@@ -402,13 +402,13 @@ $profileImage = $user['profile_image'] ?? '';
   ?>
 
   <!-- ✅ Pincode Modal for Reorder -->
-  <div class="modal fade" id="pincodeModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1"
-    aria-labelledby="pincodeModalLabel" aria-hidden="true">
+  <div class="modal fade" id="pincodeModal" tabindex="-1" aria-labelledby="pincodeModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content shadow-lg rounded-4 border-0">
         <form id="pincodeForm">
           <div class="modal-header text-white rounded-top-4" style="background-color: #D6B669;">
             <h5 class="modal-title mx-auto">🚚 Delivery Check</h5>
+            <button type="button" class="btn-close btn-close-white ms-0" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
           <div class="modal-body p-4">
             <p class="text-center mb-3 text-muted">Please verify your pincode to reorder items.</p>
