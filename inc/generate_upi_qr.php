@@ -13,10 +13,33 @@ class UPIQRGenerator
     private $amount;
     private $orderCode;
 
-    public function __construct($upiId = 'amitdairy@okicici', $merchantName = 'Amit Dairy & Sweets')
+    public function __construct($upiId = null, $merchantName = null)
     {
-        $this->upiId = $upiId;
-        $this->merchantName = $merchantName;
+        // Load UPI config from gateways table (managed by admin panel)
+        if (!$upiId || !$merchantName) {
+            global $conn;
+            try {
+                $stmt = $conn->prepare("SELECT config, active FROM gateways WHERE name = 'upi' LIMIT 1");
+                $stmt->execute();
+                $row = $stmt->fetch(PDO::FETCH_ASSOC);
+                if ($row && $row['active'] && $row['config']) {
+                    $appKey = 'base64:zldwTFUD4MI0lBseRn2xOPqs5pdAx340arLMoFJrIY4=';
+                    $encKey = base64_decode(str_replace('base64:', '', $appKey));
+                    $data = json_decode(base64_decode($row['config']), true);
+                    if ($data && isset($data['iv'], $data['value'])) {
+                        $decrypted = openssl_decrypt($data['value'], 'aes-256-cbc', $encKey, 0, base64_decode($data['iv']));
+                        if ($decrypted) {
+                            $upiConfig = json_decode($decrypted, true);
+                            $upiId = $upiId ?: ($upiConfig['upi_id'] ?? 'amitdairy@okicici');
+                            $merchantName = $merchantName ?: ($upiConfig['merchant_name'] ?? 'Amit Dairy & Sweets');
+                        }
+                    }
+                }
+            } catch (Exception $e) { /* fallback */ }
+        }
+
+        $this->upiId = $upiId ?: 'amitdairy@okicici';
+        $this->merchantName = $merchantName ?: 'Amit Dairy & Sweets';
     }
 
     /**

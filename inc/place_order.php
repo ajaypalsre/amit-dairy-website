@@ -204,15 +204,31 @@ try {
             exit;
         }
 
+        // Fetch customer details from user table
+        $userStmt = $conn->prepare("SELECT full_name, email, phone FROM users WHERE id = ?");
+        $userStmt->execute([$user_id]);
+        $userData = $userStmt->fetch(PDO::FETCH_ASSOC);
+        $customer_name = $userData['full_name'] ?? 'Customer';
+        $customer_email = $userData['email'] ?? '';
+        $customer_phone = $userData['phone'] ?? '';
+
+        $delivery_address = ($house_block ? $house_block . ', ' : '') . ($area_road ? $area_road . ', ' : '') . $address_details;
+
         $stmt = $conn->prepare("INSERT INTO orders 
-            (order_code, user_id, cart_data, subtotal, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+            (order_code, user_id, customer_id, customer_name, customer_email, customer_phone, delivery_address, cart_data, subtotal, total_amount, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
 
         $stmt->execute([
             $order_code,
             $user_id,
+            $user_id,
+            $customer_name,
+            $customer_email,
+            $customer_phone,
+            $delivery_address,
             json_encode([$product_json], JSON_UNESCAPED_UNICODE),
             $subtotal,
+            $subtotal, // total_amount
             $box_qty,
             $address_details,
             $house_block,
@@ -225,35 +241,53 @@ try {
             $payment_method
         ]);
 
+        $order_id = $conn->lastInsertId();
+
+        // ✅ Save Order Items
+        $itemStmt = $conn->prepare("INSERT INTO order_items (order_id, product_id, product_name, price, quantity, total) VALUES (?, ?, ?, ?, ?, ?)");
+        $itemStmt->execute([
+            $order_id,
+            $product_json['product_id'],
+            $product_json['product_name'],
+            $product_json['product_price'],
+            $product_json['quantity'],
+            $subtotal
+        ]);
+
         // Handle payment based on method for Buy Now
         $paymentResponse = handlePayment($payment_method, $subtotal, $order_code, $user_id);
 
         if ($paymentResponse['success']) {
-            // --- User SMS/Email ---
-            $userMsg_en = "Dear $receiver_name, your order ($order_code) has been placed successfully! Delivery Date: $delivery_date.";
-            $userMsg_hi = "प्रिय $receiver_name, आपका ऑर्डर ($order_code) सफलतापूर्वक बुक हो गया है! डिलीवरी तिथि: $delivery_date.";
-            $userMsg_bi = $userMsg_en . "<br><br>" . $userMsg_hi; // For email
-            $userMsg_bi_sms = $userMsg_en . "\n\n" . $userMsg_hi;  // For SMS
-            send_sms($receiver_phone, $userMsg_bi_sms);
-            send_email($receiver_email, 'Order Placed - Amit Dairy & Sweets', $userMsg_bi);
+            try {
+                // --- User SMS/Email ---
+                $userMsg_en = "Dear $receiver_name, your order ($order_code) has been placed successfully! Delivery Date: $delivery_date.";
+                $userMsg_hi = "प्रिय $receiver_name, आपका ऑर्डर ($order_code) सफलतापूर्वक बुक हो गया है! डिलीवरी तिथि: $delivery_date.";
+                $userMsg_bi = $userMsg_en . "<br><br>" . $userMsg_hi; // For email
+                $userMsg_bi_sms = $userMsg_en . "\n\n" . $userMsg_hi;  // For SMS
+                send_sms($receiver_phone, $userMsg_bi_sms);
+                send_email($receiver_email, 'Order Placed - Amit Dairy & Sweets', $userMsg_bi);
 
-            // --- Admin SMS/Email if delivery is within 2 days ---
-            $adminPhone = '9889090837';
-            $adminEmail = 'jatin@wayone.co.in';
-            $daysToDelivery = 99;
-            if ($delivery_date) {
-                $dt = new DateTime($delivery_date);
-                $now = new DateTime();
-                $daysToDelivery = (int) $now->diff($dt)->format('%r%a');
+                // --- Admin SMS/Email if delivery is within 2 days ---
+                $adminPhone = '9889090837';
+                $adminEmail = 'jatin@wayone.co.in';
+                $daysToDelivery = 99;
+                if ($delivery_date) {
+                    $dt = new DateTime($delivery_date);
+                    $now = new DateTime();
+                    $daysToDelivery = (int) $now->diff($dt)->format('%r%a');
+                }
+                if ($daysToDelivery <= 2 && $daysToDelivery >= 0) {
+                    $adminMsg_en = "Order $order_code scheduled for delivery on $delivery_date.";
+                    $adminMsg_hi = "ऑर्डर $order_code की डिलीवरी $delivery_date को निर्धारित है।";
+                    $adminMsg_bi = $adminMsg_en . "<br><br>" . $adminMsg_hi;
+                    $adminMsg_bi_sms = $adminMsg_en . "\n\n" . $adminMsg_hi;
+                    send_sms($adminPhone, $adminMsg_bi_sms);
+                    send_email($adminEmail, 'Upcoming Delivery - Amit Dairy & Sweets', $adminMsg_bi);
+                }
+            } catch (Exception $e) {
+                error_log("Notification failed: " . $e->getMessage());
             }
-            if ($daysToDelivery <= 2 && $daysToDelivery >= 0) {
-                $adminMsg_en = "Order $order_code scheduled for delivery on $delivery_date.";
-                $adminMsg_hi = "ऑर्डर $order_code की डिलीवरी $delivery_date को निर्धारित है।";
-                $adminMsg_bi = $adminMsg_en . "<br><br>" . $adminMsg_hi;
-                $adminMsg_bi_sms = $adminMsg_en . "\n\n" . $adminMsg_hi;
-                send_sms($adminPhone, $adminMsg_bi_sms);
-                send_email($adminEmail, 'Upcoming Delivery - Amit Dairy & Sweets', $adminMsg_bi);
-            }
+
             $response = [
                 'success' => true,
                 'message' => $paymentResponse['message'],
@@ -308,16 +342,32 @@ try {
         exit;
     }
 
+    // Fetch customer details from user table
+    $userStmt = $conn->prepare("SELECT full_name, email, phone FROM users WHERE id = ?");
+    $userStmt->execute([$user_id]);
+    $userData = $userStmt->fetch(PDO::FETCH_ASSOC);
+    $customer_name = $userData['full_name'] ?? 'Customer';
+    $customer_email = $userData['email'] ?? '';
+    $customer_phone = $userData['phone'] ?? '';
+
+    $delivery_address = ($house_block ? $house_block . ', ' : '') . ($area_road ? $area_road . ', ' : '') . $address_details;
+
     // ✅ अब order insert करो
     $stmt = $conn->prepare("INSERT INTO orders 
-    (order_code, user_id, cart_data, subtotal, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+    (order_code, user_id, customer_id, customer_name, customer_email, customer_phone, delivery_address, cart_data, subtotal, total_amount, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
 
     $stmt->execute([
         $order_code,
         $user_id,
+        $user_id,
+        $customer_name,
+        $customer_email,
+        $customer_phone,
+        $delivery_address,
         json_encode($_SESSION['cart'], JSON_UNESCAPED_UNICODE),
         $subtotal,
+        $subtotal, // total_amount
         $totalBoxCount,
         $address_details,
         $house_block,
@@ -330,36 +380,58 @@ try {
         $payment_method
     ]);
 
-    unset($_SESSION['cart']);
+    $order_id = $conn->lastInsertId();
+
+    // ✅ Save Order Items
+    $itemStmt = $conn->prepare("INSERT INTO order_items (order_id, product_id, product_name, price, quantity, total) VALUES (?, ?, ?, ?, ?, ?)");
+    foreach ($_SESSION['cart'] as $item) {
+        $itemTotal = ($item['product_price'] * $item['quantity']) + (floatval($item['box_price']) * intval($item['box_qty']));
+        $itemStmt->execute([
+            $order_id,
+            $item['product_id'],
+            $item['product_name'],
+            $item['product_price'],
+            $item['quantity'],
+            $itemTotal
+        ]);
+    }
 
     // Handle payment based on method
     $paymentResponse = handlePayment($payment_method, $subtotal, $order_code, $user_id);
     if ($paymentResponse['success']) {
-        // --- User SMS/Email ---
-        $userMsg_en = "Dear $receiver_name, your order ($order_code) has been placed successfully! Delivery Date: $delivery_date.";
-        $userMsg_hi = "प्रिय $receiver_name, आपका ऑर्डर ($order_code) सफलतापूर्वक बुक हो गया है! डिलीवरी तिथि: $delivery_date.";
-        $userMsg_bi = $userMsg_en . "<br><br>" . $userMsg_hi; // For email
-        $userMsg_bi_sms = $userMsg_en . "\n\n" . $userMsg_hi;  // For SMS
-        send_sms($receiver_phone, $userMsg_bi_sms);
-        send_email($receiver_email, 'Order Placed - Amit Dairy & Sweets', $userMsg_bi);
+        try {
+            // --- User SMS/Email ---
+            $userMsg_en = "Dear $receiver_name, your order ($order_code) has been placed successfully! Delivery Date: $delivery_date.";
+            $userMsg_hi = "प्रिय $receiver_name, आपका ऑर्डर ($order_code) सफलतापूर्वक बुक हो गया है! डिलीवरी तिथि: $delivery_date.";
+            $userMsg_bi = $userMsg_en . "<br><br>" . $userMsg_hi; // For email
+            $userMsg_bi_sms = $userMsg_en . "\n\n" . $userMsg_hi;  // For SMS
+            send_sms($receiver_phone, $userMsg_bi_sms);
+            send_email($receiver_email, 'Order Placed - Amit Dairy & Sweets', $userMsg_bi);
 
-        // --- Admin SMS/Email if delivery is within 2 days ---
-        $adminPhone = '9889090837';
-        $adminEmail = 'jatin@wayone.co.in';
-        $daysToDelivery = 99;
-        if ($delivery_date) {
-            $dt = new DateTime($delivery_date);
-            $now = new DateTime();
-            $daysToDelivery = (int) $now->diff($dt)->format('%r%a');
+            // --- Admin SMS/Email if delivery is within 2 days ---
+            $adminPhone = '9889090837';
+            $adminEmail = 'jatin@wayone.co.in';
+            $daysToDelivery = 99;
+            if ($delivery_date) {
+                $dt = new DateTime($delivery_date);
+                $now = new DateTime();
+                $daysToDelivery = (int) $now->diff($dt)->format('%r%a');
+            }
+            if ($daysToDelivery <= 2 && $daysToDelivery >= 0) {
+                $adminMsg_en = "Order $order_code scheduled for delivery on $delivery_date.";
+                $adminMsg_hi = "ऑर्डर $order_code की डिलीवरी $delivery_date को निर्धारित है।";
+                $adminMsg_bi = $adminMsg_en . "<br><br>" . $adminMsg_hi;
+                $adminMsg_bi_sms = $adminMsg_en . "\n\n" . $adminMsg_hi;
+                send_sms($adminPhone, $adminMsg_bi_sms);
+                send_email($adminEmail, 'Upcoming Delivery - Amit Dairy & Sweets', $adminMsg_bi);
+            }
+        } catch (Exception $e) {
+            error_log("Notification failed: " . $e->getMessage());
         }
-        if ($daysToDelivery <= 2 && $daysToDelivery >= 0) {
-            $adminMsg_en = "Order $order_code scheduled for delivery on $delivery_date.";
-            $adminMsg_hi = "ऑर्डर $order_code की डिलीवरी $delivery_date को निर्धारित है।";
-            $adminMsg_bi = $adminMsg_en . "<br><br>" . $adminMsg_hi;
-            $adminMsg_bi_sms = $adminMsg_en . "\n\n" . $adminMsg_hi;
-            send_sms($adminPhone, $adminMsg_bi_sms);
-            send_email($adminEmail, 'Upcoming Delivery - Amit Dairy & Sweets', $adminMsg_bi);
-        }
+
+        // ✅ Clear cart ONLY on success
+        unset($_SESSION['cart']);
+
         $response = [
             'success' => true,
             'message' => $paymentResponse['message'],
@@ -463,15 +535,37 @@ function send_email($to, $subject, $body)
         return false;
     }
     require_once __DIR__ . '/../vendor/autoload.php';
+    global $conn;
+
+    // Load SMTP config from gateways table (managed by admin panel)
+    $smtpConfig = null;
+    try {
+        $smtpStmt = $conn->prepare("SELECT config, active FROM gateways WHERE name = 'smtp' LIMIT 1");
+        $smtpStmt->execute();
+        $smtpRow = $smtpStmt->fetch(PDO::FETCH_ASSOC);
+        if ($smtpRow && $smtpRow['active'] && $smtpRow['config']) {
+            $appKey = 'base64:zldwTFUD4MI0lBseRn2xOPqs5pdAx340arLMoFJrIY4=';
+            $encKey = base64_decode(str_replace('base64:', '', $appKey));
+            $data = json_decode(base64_decode($smtpRow['config']), true);
+            if ($data && isset($data['iv'], $data['value'])) {
+                $decrypted = openssl_decrypt($data['value'], 'aes-256-cbc', $encKey, 0, base64_decode($data['iv']));
+                if ($decrypted) $smtpConfig = json_decode($decrypted, true);
+            }
+        }
+    } catch (Exception $e) { /* fallback to hardcoded */ }
+
     $mail = new \PHPMailer\PHPMailer\PHPMailer();
     $mail->isSMTP();
-    $mail->Host = 'smtp.gmail.com'; // Change as needed
-    $mail->SMTPAuth = true;
-    $mail->Username = 'your@email.com'; // Change as needed
-    $mail->Password = 'yourpassword'; // Change as needed
-    $mail->SMTPSecure = 'tls';
-    $mail->Port = 587;
-    $mail->setFrom('no-reply@amitdairy.com', 'Amit Dairy & Sweets');
+    $mail->Host       = $smtpConfig['host'] ?? 'smtp.gmail.com';
+    $mail->SMTPAuth   = true;
+    $mail->Username   = $smtpConfig['username'] ?? 'your@email.com';
+    $mail->Password   = $smtpConfig['password'] ?? 'yourpassword';
+    $mail->SMTPSecure = ($smtpConfig['encryption'] ?? 'tls') === 'ssl' ? 'ssl' : 'tls';
+    $mail->Port       = $smtpConfig['port'] ?? 587;
+
+    $fromEmail = $smtpConfig['from_email'] ?? 'no-reply@amitdairy.com';
+    $fromName  = $smtpConfig['from_name'] ?? 'Amit Dairy & Sweets';
+    $mail->setFrom($fromEmail, $fromName);
     $mail->addAddress($to);
     $mail->isHTML(true);
     $mail->Subject = $subject;

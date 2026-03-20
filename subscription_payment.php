@@ -336,11 +336,11 @@ if (isset($_GET['payment_status']) && $_GET['payment_status'] === 'failed') {
                                         <small class="text-muted">Visa, MasterCard, RuPay</small>
                                     </div>
                                     
-                                    <div class="payment-method" onclick="selectPaymentMethod('upi')">
+                                    <!-- <div class="payment-method" onclick="selectPaymentMethod('upi')">
                                         <i class="bi bi-phone"></i>
                                         <h6>UPI Payment</h6>
                                         <small class="text-muted">Google Pay, PhonePe, Paytm</small>
-                                    </div>
+                                    </div> -->
                                     
                                     <div class="payment-method" onclick="selectPaymentMethod('netbanking')">
                                         <i class="bi bi-bank"></i>

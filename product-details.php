@@ -650,7 +650,7 @@ require_once 'inc/db.php';
                 </div>
 
                 <!-- UPI Payment -->
-                <div class="payment-option">
+                <!-- <div class="payment-option">
                   <input type="radio" class="btn-check" name="payment_method" id="buynow_upi" value="upi">
                   <label class="payment-method-card" for="buynow_upi">
                     <div class="payment-icon"><i class="bi bi-phone text-warning"></i></div>
@@ -659,7 +659,9 @@ require_once 'inc/db.php';
                       <div class="payment-desc">Google Pay, PhonePe, Paytm, BHIM</div>
                     </div>
                   </label>
-                </div>
+                </div> -->
+
+
               </div>
             </div>
 

@@ -68,15 +68,34 @@ $message = "
 
                 $mail = new PHPMailer(true);
                 try {
-                    $mail->isSMTP();
-                    $mail->Host       = 'smtp.gmail.com';
-                    $mail->SMTPAuth   = true;
-                    $mail->Username   = 'j83367806@gmail.com'; // <-- CHANGE THIS
-                    $mail->Password   = 'zidq gkgg snub hztg';   // <-- CHANGE THIS
-                    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-                    $mail->Port       = 587;
+                    // Load SMTP config from gateways table (managed by admin panel)
+                    $smtpConfig = null;
+                    try {
+                        $smtpStmt = $conn->prepare("SELECT config, active FROM gateways WHERE name = 'smtp' LIMIT 1");
+                        $smtpStmt->execute();
+                        $smtpRow = $smtpStmt->fetch(PDO::FETCH_ASSOC);
+                        if ($smtpRow && $smtpRow['active'] && $smtpRow['config']) {
+                            $appKey = 'base64:zldwTFUD4MI0lBseRn2xOPqs5pdAx340arLMoFJrIY4=';
+                            $encKey = base64_decode(str_replace('base64:', '', $appKey));
+                            $data = json_decode(base64_decode($smtpRow['config']), true);
+                            if ($data && isset($data['iv'], $data['value'])) {
+                                $decrypted = openssl_decrypt($data['value'], 'aes-256-cbc', $encKey, 0, base64_decode($data['iv']));
+                                if ($decrypted) $smtpConfig = json_decode($decrypted, true);
+                            }
+                        }
+                    } catch (Exception $e) { /* fallback to hardcoded */ }
 
-                    $mail->setFrom('j83367806@gmail.com', 'Amit Dairy & Sweets'); // <-- CHANGE THIS
+                    $mail->isSMTP();
+                    $mail->Host       = $smtpConfig['host'] ?? 'smtp.gmail.com';
+                    $mail->SMTPAuth   = true;
+                    $mail->Username   = $smtpConfig['username'] ?? 'j83367806@gmail.com';
+                    $mail->Password   = $smtpConfig['password'] ?? 'zidq gkgg snub hztg';
+                    $mail->SMTPSecure = ($smtpConfig['encryption'] ?? 'tls') === 'ssl' ? PHPMailer::ENCRYPTION_SMTPS : PHPMailer::ENCRYPTION_STARTTLS;
+                    $mail->Port       = $smtpConfig['port'] ?? 587;
+
+                    $fromEmail = $smtpConfig['from_email'] ?? $smtpConfig['username'] ?? 'j83367806@gmail.com';
+                    $fromName  = $smtpConfig['from_name'] ?? 'Amit Dairy & Sweets';
+                    $mail->setFrom($fromEmail, $fromName);
                     $mail->addAddress($email);
 
                     $mail->isHTML(true);

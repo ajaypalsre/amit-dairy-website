@@ -988,7 +988,7 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
                 </div>
 
                 <!-- UPI Payment -->
-                <div class="payment-option">
+                <!-- <div class="payment-option">
                   <input type="radio" class="btn-check" name="payment_method" id="upi_cart" value="upi">
                   <label class="payment-method-card" for="upi_cart">
                     <div class="payment-icon">
@@ -999,7 +999,9 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
                       <div class="payment-desc">Google Pay, PhonePe, Paytm, BHIM</div>
                     </div>
                   </label>
-                </div>
+                </div> -->
+
+
               </div>
             </div>
 

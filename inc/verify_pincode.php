@@ -14,8 +14,8 @@ if (!preg_match('/^\d{6}$/', $pincode)) {
 }
 
 try {
-    // Check if the pincode exists and is active
-    $stmt = $conn->prepare("SELECT pincode FROM pincodes WHERE pincode = ? AND status = 'active'");
+    // Check if the pincode exists and is active in delivery_locations
+    $stmt = $conn->prepare("SELECT pincode FROM delivery_locations WHERE pincode = ? AND is_active = 1");
     $stmt->execute([$pincode]);
     $row = $stmt->fetch(PDO::FETCH_ASSOC);
     

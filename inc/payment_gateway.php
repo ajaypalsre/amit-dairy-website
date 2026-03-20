@@ -22,15 +22,19 @@ class PaymentGateway
     }
 
     /**
-     * Load payment gateway configuration
+     * Load payment gateway configuration from database (gateways table managed by admin panel)
      */
     private function loadConfig()
     {
-        // You can store these in database or config file
+        // Laravel APP_KEY for decrypting stored credentials (must match amit-dairy .env)
+        $appKey = 'base64:zldwTFUD4MI0lBseRn2xOPqs5pdAx340arLMoFJrIY4=';
+        $encryptionKey = base64_decode(str_replace('base64:', '', $appKey));
+
+        // Default config (fallback if no DB records)
         $this->config = [
             'razorpay' => [
-                'key_id' => 'rzp_test_Wfi6e8sG1CJ7HS', // Replace with your Razorpay key
-                'key_secret' => 'lQvrMrBehoGTKPOFwCKdBnbd',   // Replace with your Razorpay secret
+                'key_id' => 'rzp_test_Wfi6e8sG1CJ7HS',
+                'key_secret' => 'lQvrMrBehoGTKPOFwCKdBnbd',
                 'currency' => 'INR',
                 'enabled' => true
             ],
@@ -47,6 +51,44 @@ class PaymentGateway
                 'enabled' => false
             ]
         ];
+
+        // Try to load from gateways table (shared with admin dashboard)
+        try {
+            $stmt = $this->conn->prepare("SELECT name, mode, test_key, test_secret, live_key, live_secret, active FROM gateways");
+            $stmt->execute();
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach ($rows as $row) {
+                $isLive = $row['mode'] === 'live';
+                $key = $this->decryptLaravel($isLive ? $row['live_key'] : $row['test_key'], $encryptionKey);
+                $secret = $this->decryptLaravel($isLive ? $row['live_secret'] : $row['test_secret'], $encryptionKey);
+
+                if ($row['name'] === 'razorpay' && $key && $secret) {
+                    $this->config['razorpay']['key_id'] = $key;
+                    $this->config['razorpay']['key_secret'] = $secret;
+                    $this->config['razorpay']['enabled'] = (bool)$row['active'];
+                } elseif ($row['name'] === 'stripe' && $key && $secret) {
+                    $this->config['stripe']['publishable_key'] = $key;
+                    $this->config['stripe']['secret_key'] = $secret;
+                    $this->config['stripe']['enabled'] = (bool)$row['active'];
+                }
+            }
+        } catch (Exception $e) {
+            // Silently fail — use fallback hardcoded config
+        }
+    }
+
+    /**
+     * Decrypt a Laravel encrypted value
+     */
+    private function decryptLaravel($payload, $key)
+    {
+        if (!$payload) return null;
+        $data = json_decode(base64_decode($payload), true);
+        if (!$data || !isset($data['iv'], $data['value'])) return null;
+        $iv = base64_decode($data['iv']);
+        $decrypted = openssl_decrypt($data['value'], 'aes-256-cbc', $key, 0, $iv);
+        return $decrypted !== false ? $decrypted : null;
     }
 
 

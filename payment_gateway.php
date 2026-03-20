@@ -9,12 +9,40 @@ if (!$order_code || !$amount) {
     die('Invalid payment request');
 }
 
-/* ===== Razorpay TEST KEYS (abhi yahin hardcode) ===== */
-$razorpay_key_id = "rzp_test_SGoXBsBhe5l1b8";      // <-- yahan apni key
-$razorpay_secret = "k0pKvLtd8P1xunidx1qo2E7F";           // <-- yahan apna secret
+/* ===== Razorpay keys from admin dashboard (gateways table) ===== */
 require 'vendor/autoload.php';
 
 use Razorpay\Api\Api;
+
+// Fetch credentials from the shared gateways table (managed by admin panel)
+$gatewayStmt = $conn->prepare("SELECT mode, test_key, test_secret, live_key, live_secret, active FROM gateways WHERE name = 'razorpay' LIMIT 1");
+$gatewayStmt->execute();
+$gatewayRow = $gatewayStmt->fetch(PDO::FETCH_ASSOC);
+
+if ($gatewayRow && $gatewayRow['active']) {
+    // Laravel encrypts values — decrypt using APP_KEY
+    $appKey = 'base64:zldwTFUD4MI0lBseRn2xOPqs5pdAx340arLMoFJrIY4='; // Must match amit-dairy .env APP_KEY
+    $encryptionKey = base64_decode(str_replace('base64:', '', $appKey));
+
+    function decryptLaravelValue($payload, $key) {
+        $payload = json_decode(base64_decode($payload), true);
+        if (!$payload || !isset($payload['iv'], $payload['value'])) return null;
+        $iv = base64_decode($payload['iv']);
+        $decrypted = openssl_decrypt($payload['value'], 'aes-256-cbc', $key, 0, $iv);
+        return $decrypted !== false ? $decrypted : null;
+    }
+
+    $isLive = $gatewayRow['mode'] === 'live';
+    $razorpay_key_id = decryptLaravelValue($isLive ? $gatewayRow['live_key'] : $gatewayRow['test_key'], $encryptionKey);
+    $razorpay_secret = decryptLaravelValue($isLive ? $gatewayRow['live_secret'] : $gatewayRow['test_secret'], $encryptionKey);
+} else if ($gatewayRow && !$gatewayRow['active']) {
+    die('Razorpay payment gateway is currently disabled. Please contact admin.');
+} else {
+    // Fallback: no DB record, use hardcoded keys
+    $razorpay_key_id = "rzp_test_SGoXBsBhe5l1b8";
+    $razorpay_secret = "k0pKvLtd8P1xunidx1qo2E7F";
+}
+
 
 $api = new Api($razorpay_key_id, $razorpay_secret);
 
@@ -75,14 +103,11 @@ $razorpay_order_id = $razorpayOrder['id'];
                 "image": "assets/img/logo.png",
                 "handler": function (response) {
 
-                    // SUCCESS
-                    alert("Payment Successful\nPayment ID: " + response.razorpay_payment_id);
-
-                    // Redirect after success
+                    // Redirect to verification script
                     window.location.href =
-                        "cart?payment=success"
-                        + "&order_code=<?= urlencode($order_code) ?>"
-                        + "&amount=<?= urlencode($amount) ?>"
+                        "verify_razorpay.php"
+                        + "?order_code=<?= urlencode($order_code) ?>"
+                        + "&status=paid"
                         + "&razorpay_payment_id=" + response.razorpay_payment_id
                         + "&razorpay_order_id=" + response.razorpay_order_id
                         + "&razorpay_signature=" + response.razorpay_signature;

@@ -18,9 +18,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     
     try {
+        error_log("Updating payment status for order: $order_code, status: $status, user_id: " . ($_SESSION['user_id'] ?? 'NONE'));
         $stmt = $conn->prepare("UPDATE orders SET payment_status = ?, updated_at = NOW() WHERE order_code = ? AND user_id = ?");
         $stmt->execute([$status, $order_code, $_SESSION['user_id']]);
         
+        error_log("Update affected rows: " . $stmt->rowCount());
         if ($stmt->rowCount() > 0) {
             echo json_encode(['success' => true, 'message' => 'Payment status updated successfully']);
         } else {
