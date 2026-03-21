@@ -5,7 +5,7 @@ echo ========================================
 echo.
 
 REM Change to the project directory
-cd /d "C:\xampp\htdocs\amit-kumar"
+cd /d "c:\xampp\htdocs\Anuj-folder\amit_dairy\"
 
 REM Check if PHP is available
 php --version >nul 2>&1

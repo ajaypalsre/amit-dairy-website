@@ -800,6 +800,8 @@ require_once __DIR__ . '/inc/config.php';
           const qty = parseInt(qtyInput.value) || 1;
           const productId = addToCartBtn.dataset.productId;
           const categoryId = addToCartBtn.dataset.categoryId;
+          const productWeightStr = addToCartBtn.dataset.productWeight || '';
+          const selectedType = parseFloat(productWeightStr.replace(/[^0-9.]/g, '')) || 0;
 
           if (!window.isPincodeVerified) {
             const pinModal = new bootstrap.Modal(document.getElementById('pincodeModal'));
@@ -934,19 +936,19 @@ require_once __DIR__ . '/inc/config.php';
                 });
 
                 document.getElementById('confirmBoxBtn').onclick = () => {
-                  submitToCart(productId, qty, selectedBoxId, modal, customBoxText, selectedBoxQty, selectedBoxName, selectedBoxPrice);
+                  submitToCart(productId, qty, selectedBoxId, modal, customBoxText, selectedBoxQty, selectedBoxName, selectedBoxPrice, selectedType);
                 };
 
                 document.getElementById('skipBoxBtn').onclick = () => {
-                  submitToCart(productId, qty, 'none', modal, '', 0, '', 0);
+                  submitToCart(productId, qty, 'none', modal, '', 0, '', 0, selectedType);
                 };
               }, 100);
             });
         });
       });
 
-      function submitToCart(productId, qty, boxId, modal, customText = '', boxQty = 1, boxName = '', boxPrice = 0) {
-        const payload = `product_id=${productId}&quantity=${qty}&box_id=${boxId}&custom_text=${encodeURIComponent(customText)}&box_qty=${boxQty}&box_name=${encodeURIComponent(boxName)}&box_price=${boxPrice}`;
+      function submitToCart(productId, qty, boxId, modal, customText = '', boxQty = 1, boxName = '', boxPrice = 0, selectedType = 0) {
+        const payload = `product_id=${productId}&quantity=${qty}&box_id=${boxId}&custom_text=${encodeURIComponent(customText)}&box_qty=${boxQty}&box_name=${encodeURIComponent(boxName)}&box_price=${boxPrice}&selected_type=${selectedType}`;
 
         fetch('inc/add_to_cart', {
           method: 'POST',

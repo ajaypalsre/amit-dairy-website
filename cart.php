@@ -668,9 +668,9 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
 
           // Calculate weight
           $productWeight = $item['product_weight'] ?? '1kg';
-          preg_match('/^([\d.]+)\s*([a-zA-Z]+)$/', $productWeight, $matches);
+          preg_match('/^([\d.]+)\s*([a-zA-Z]*)$/', $productWeight, $matches);
           $weightValue = isset($matches[1]) ? (float) $matches[1] : 1;
-          $weightUnit = isset($matches[2]) ? $matches[2] : $weightType;
+          $weightUnit = !empty($matches[2]) ? $matches[2] : $weightType;
           $totalWeight = $weightValue * $qty;
           ?>
           <div class="cart-item" data-cart-key="<?= htmlspecialchars($cartKey) ?>">
@@ -781,51 +781,39 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
           <!-- Detailed Calculation Breakdown -->
           <div class="calculation-breakdown">
             <h6 class="mb-3 fw-bold text-center">Order Calculation Breakdown</h6>
-            <?php
-            $totalProductCost = 0;
-            $totalBoxCost = 0;
-            $totalQuantity = 0;
-            $totalBoxes = 0;
-
-            foreach ($cartItems as $item) {
-              $qty = (int) ($item['quantity'] ?? 1);
-              $productPrice = floatval($item['product_price'] ?? 0);
-              $boxPrice = floatval($item['box_price'] ?? 0);
-              $boxQty = (int) ($item['box_qty'] ?? 1);
-
-              $totalProductCost += $productPrice * $qty;
-              $totalBoxCost += $boxPrice * $boxQty;
-              $totalQuantity += $qty;
-              $totalBoxes += $boxQty;
-            }
+            <?php 
+            $deliveryCharges = 0; 
+            foreach ($cartItems as $item):
+              $qty = (int)($item['quantity'] ?? 1);
+              $pPrice = floatval($item['product_price'] ?? 0);
+              $pTotal = $pPrice * $qty;
+              $weight = $item['product_weight'] ?? '';
             ?>
+            <div class="calculation-row">
+               <span class="calculation-label"><?= htmlspecialchars($item['product_name']) ?> (<?= $weight ?> x <?= $qty ?>):</span>
+               <span class="calculation-value">₹<?= number_format($pTotal, 2) ?></span>
+            </div>
+            
+            <?php 
+              if (!empty($item['box_name']) && $item['box_name'] !== '-'):
+                $bPrice = floatval($item['box_price'] ?? 0);
+                $bQty = (int)($item['box_qty'] ?? 1);
+                $bTotal = $bPrice * $bQty;
+            ?>
+            <div class="calculation-row">
+               <span class="calculation-label"><?= htmlspecialchars($item['box_name']) ?> (x<?= $bQty ?>):</span>
+               <span class="calculation-value">₹<?= number_format($bTotal, 2) ?></span>
+            </div>
+            <?php endif; endforeach; ?>
 
             <div class="calculation-row">
-              <span class="calculation-label">Products Cost:</span>
-              <span class="calculation-value">₹
-                <?= number_format($totalProductCost, 2) ?>
-              </span>
+               <span class="calculation-label">Delivery Charges:</span>
+               <span class="calculation-value"><?= $deliveryCharges == 0 ? 'Free' : '₹' . number_format($deliveryCharges, 2) ?></span>
             </div>
 
-            <?php if ($totalBoxCost > 0): ?>
-              <div class="calculation-row">
-                <span class="calculation-label">Sweet Boxes Cost:</span>
-                <span class="calculation-value">₹
-                  <?= number_format($totalBoxCost, 2) ?>
-                </span>
-              </div>
-            <?php endif; ?>
-
-            <div class="calculation-row">
-              <span class="calculation-label">Delivery Charges:</span>
-              <span class="calculation-value">₹0.00 (Free)</span>
-            </div>
-
-            <div class="calculation-row">
-              <span class="calculation-label">Total Amount:</span>
-              <span class="calculation-value">₹
-                <?= number_format($subtotal, 2) ?>
-              </span>
+            <div class="calculation-row mt-3 pt-3" style="border-top: 2px solid #d1a94a;">
+              <span class="calculation-label fw-bold" style="color: #333;">Total Payable Amount:</span>
+              <span class="calculation-value fw-bold fs-5 text-success">₹<?= number_format($subtotal + $deliveryCharges, 2) ?></span>
             </div>
 
             <?php if ($subtotal < $minAmount): ?>

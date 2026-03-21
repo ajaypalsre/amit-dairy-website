@@ -1,5 +1,6 @@
 <?php
-define('ADMIN_IMAGE_URL', '/Anuj-folder/amit_dairy/public/storage/');
+// define('ADMIN_IMAGE_URL', 'http://localhost/Anuj-folder/amit-dairy/public/storage/');
+define('ADMIN_IMAGE_URL', 'https://amitdairy.wayone.ae/storage/');
 ob_start();
 ?>
 
@@ -8,7 +9,7 @@ ob_start();
 $headerProfileImage = '';
 
 if (!empty($_SESSION['user_id'])) {
-  include 'inc/db.php'; // agar pehle se included nahi hai
+  include 'inc/db.php'; 
 
   $uid = $_SESSION['user_id'];
   $stmt = $conn->prepare("SELECT profile_image FROM users WHERE id = ?");

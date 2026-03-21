@@ -1,6 +1,6 @@
 <?php
 session_start();
-ob_clean();
+if (ob_get_length()) ob_clean();
 header('Content-Type: application/json');
 require_once 'db.php';
 header('Content-Type: application/json');
@@ -18,7 +18,7 @@ if (!$user_id) {
 // ✅ Minimum order amount (from settings)
 $settingStmt = $conn->query("SELECT value FROM settings LIMIT 1");
 $setting = $settingStmt->fetch(PDO::FETCH_ASSOC);
-$minAmount = isset($setting['value']) ? (float) $setting['value'] : 1500.0;
+$minAmount = isset($setting['value']) ? (float) $setting['value'] : 300.0;
 
 // ✅ Add to Cart Logic
 if (isset($_POST['product_id']) && isset($_POST['quantity']) && isset($_POST['box_id']) && !isset($_POST['address_details'])) {

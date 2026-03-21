@@ -39,6 +39,11 @@ if ($productId > 0 && $quantity > 0) {
     if ($selectedType > 0) {
         $finalPrice = ($selectedType / $baseWeight) * $finalPrice;
         $finalWeight = $selectedType . ' gram';
+    } else {
+        // Ensure even base weight has a unit for parsing in cart.php
+        if (!preg_match('/[a-zA-Z]/', $finalWeight)) {
+            $finalWeight .= ' ' . ($product['weight_type'] ?? 'gram');
+        }
     }
 
     $uniqueType = $selectedType > 0 ? '_' . $selectedType : '';
