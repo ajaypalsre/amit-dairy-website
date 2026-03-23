@@ -157,8 +157,11 @@ try {
     if (isset($_POST['product_id']) && isset($_POST['box_name'])) {
         $product_id = (int) $_POST['product_id'];
         $quantity = (int) ($_POST['quantity'] ?? 1);
+        $box_id = $_POST['box_id'] ?? 'none';
         $box_qty = isset($_POST['box_qty']) ? (int) $_POST['box_qty'] : 1;
         $box_name = $_POST['box_name'] ?? '-';
+        if ($box_id === 'custom') $box_name = 'Custom Box';
+        
         $box_price = floatval($_POST['box_price'] ?? 0);
         $custom_box_text = trim($_POST['custom_box_text'] ?? '');
         $selected_type = isset($_POST['selected_type']) ? (int)$_POST['selected_type'] : 0;
@@ -385,7 +388,7 @@ try {
     // ✅ Save Order Items
     $itemStmt = $conn->prepare("INSERT INTO order_items (order_id, product_id, product_name, price, quantity, total) VALUES (?, ?, ?, ?, ?, ?)");
     foreach ($_SESSION['cart'] as $item) {
-        $itemTotal = ($item['product_price'] * $item['quantity']) + (floatval($item['box_price']) * intval($item['box_qty']));
+        $itemTotal = (floatval($item['product_price'] ?? 0) * intval($item['quantity'] ?? 0)) + (floatval($item['box_price'] ?? 0) * intval($item['box_qty'] ?? 0));
         $itemStmt->execute([
             $order_id,
             $item['product_id'],

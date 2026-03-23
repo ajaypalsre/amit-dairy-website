@@ -43,16 +43,25 @@ if ($gatewayRow && $gatewayRow['active']) {
     $razorpay_secret = "k0pKvLtd8P1xunidx1qo2E7F";
 }
 
+if (!$razorpay_key_id || !$razorpay_secret) {
+    die('<div class="container mt-5"><div class="alert alert-danger">Razorpay credentials are not configured. Please contact the administrator.</div></div>');
+}
 
-$api = new Api($razorpay_key_id, $razorpay_secret);
+try {
+    $api = new Api($razorpay_key_id, $razorpay_secret);
 
-$razorpayOrder = $api->order->create([
-    'receipt' => $order_code,
-    'amount' => intval($amount * 100),
-    'currency' => 'INR'
-]);
+    $razorpayOrder = $api->order->create([
+        'receipt' => $order_code,
+        'amount' => intval($amount * 100),
+        'currency' => 'INR'
+    ]);
 
-$razorpay_order_id = $razorpayOrder['id'];
+    $razorpay_order_id = $razorpayOrder['id'];
+} catch (Razorpay\Api\Errors\BadRequestError $e) {
+    die('<div class="container mt-5"><div class="alert alert-danger">Razorpay Authentication failed: ' . htmlspecialchars($e->getMessage()) . '. Check your credentials in the admin dashboard.</div></div>');
+} catch (Exception $e) {
+    die('<div class="container mt-5"><div class="alert alert-danger">Error: ' . htmlspecialchars($e->getMessage()) . '</div></div>');
+}
 ?>
 
 

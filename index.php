@@ -1023,7 +1023,7 @@ require_once __DIR__ . '/inc/config.php';
 
     </section><!-- /Testimonials Section -->
     <!-- Modal -->
-    <div class="modal fade" id="boxSelectModal" tabindex="-1" aria-labelledby="boxSelectModalLabel" aria-hidden="true">
+    <div class="modal fade" id="boxSelectModal" aria-labelledby="boxSelectModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content p-2 rounded-4">
           <div class="modal-header">

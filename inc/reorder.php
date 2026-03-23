@@ -26,6 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cart_data'])) {
             if (isset($_SESSION['cart'][$key])) {
                 // If item already exists, increase quantity
                 $_SESSION['cart'][$key]['quantity'] += (int)$item['quantity'];
+                $_SESSION['cart'][$key]['box_qty'] += (int)($item['box_qty'] ?? 1);
             } else {
                 // Add new item to cart
                 $_SESSION['cart'][$key] = [
@@ -34,10 +35,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['cart_data'])) {
                     'product_image'  => $item['product_image'],
                     'product_weight' => $item['product_weight'],
                     'product_price'  => (float)$item['product_price'],
-                    'box_image'      => $item['box_image'],
-                    'box_name'       => $item['box_name'],
-                    'box_price'      => (float)$item['box_price'],
-                    'quantity'       => (int)$item['quantity']
+                    'box_image'      => $item['box_image'] ?? null,
+                    'box_name'       => $item['box_name'] ?? '-',
+                    'box_price'      => (float)($item['box_price'] ?? 0),
+                    'quantity'       => (int)$item['quantity'],
+                    'box_qty'        => (int)($item['box_qty'] ?? 1),
+                    'custom_text'    => $item['custom_text'] ?? ''
                 ];
             }
         }

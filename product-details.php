@@ -464,7 +464,7 @@ require_once 'inc/db.php';
     </section>
 
     <!-- Modals -->
-    <div class="modal fade" id="boxSelectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="boxSelectModal" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow rounded-4">
           <div class="modal-header bg-warning text-dark">
@@ -1140,6 +1140,9 @@ require_once 'inc/db.php';
             selectedBoxId = this.dataset.boxId;
 
             if (selectedBoxId === 'custom') {
+              const bModal = bootstrap.Modal.getInstance(modalEl);
+              if (bModal) bModal.hide();
+
               Swal.fire({
                 title: 'Custom Box',
                 input: 'textarea',
@@ -1157,11 +1160,15 @@ require_once 'inc/db.php';
                   selectedBoxId = null;
                   document.getElementById('confirmBoxBtn').disabled = true;
                 }
+                if (bModal) bModal.show();
               });
             } else {
               selBoxName = this.dataset.boxName || '';
               selBoxPrice = parseFloat(this.dataset.boxPrice) || 0;
               selBoxImage = this.dataset.boxImage || '';
+
+              const bModal = bootstrap.Modal.getInstance(modalEl);
+              if (bModal) bModal.hide();
 
               Swal.fire({
                 title: 'Box Quantity',
@@ -1185,6 +1192,7 @@ require_once 'inc/db.php';
                   selectedBoxId = null;
                   document.getElementById('confirmBoxBtn').disabled = true;
                 }
+                if (bModal) bModal.show();
               });
             }
           });
@@ -1207,7 +1215,7 @@ require_once 'inc/db.php';
         // Set hidden fields
         document.getElementById('buynow_product_id').value = productId;
         document.getElementById('buynow_box_id').value = boxId;
-        document.getElementById('buynow_box_name').value = boxName;
+        document.getElementById('buynow_box_name').value = (boxId === 'custom') ? 'Custom Box' : boxName;
         document.getElementById('buynow_box_price').value = boxPrice;
         document.getElementById('buynow_box_image').value = '';
         document.getElementById('buynow_custom_box_text').value = customText;
@@ -1512,6 +1520,9 @@ require_once 'inc/db.php';
             this.classList.add('border-primary', 'border-3', 'shadow', 'selected');
             selectedBoxId = this.dataset.boxId;
 
+            const bModal = bootstrap.Modal.getInstance(modalEl);
+            if (bModal) bModal.hide();
+
             if (selectedBoxId === 'custom') {
               Swal.fire({
                 title: 'Custom Box',
@@ -1530,6 +1541,7 @@ require_once 'inc/db.php';
                   selectedBoxId = null;
                   document.getElementById('confirmBoxBtn').disabled = true;
                 }
+                if (bModal) bModal.show();
               });
             } else {
               selBoxName = this.dataset.boxName || '';
@@ -1558,6 +1570,7 @@ require_once 'inc/db.php';
                   selectedBoxId = null;
                   document.getElementById('confirmBoxBtn').disabled = true;
                 }
+                if (bModal) bModal.show();
               });
             }
           });
