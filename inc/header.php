@@ -1,6 +1,6 @@
 <?php
-define('ADMIN_IMAGE_URL', 'http://localhost/Anuj-folder/amit-dairy/public/storage/');
-// define('ADMIN_IMAGE_URL', 'https://amitdairy.wayone.ae/storage/');
+// define('ADMIN_IMAGE_URL', 'http://localhost/Anuj-folder/amit-dairy/public/storage/');
+define('ADMIN_IMAGE_URL', 'https://amitdairy.wayone.ae/storage/');
 ob_start();
 ?>
 

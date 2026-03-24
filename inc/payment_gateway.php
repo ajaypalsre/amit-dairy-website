@@ -33,8 +33,8 @@ class PaymentGateway
         // Default config (fallback if no DB records)
         $this->config = [
             'razorpay' => [
-                'key_id' => 'rzp_test_Wfi6e8sG1CJ7HS',
-                'key_secret' => 'lQvrMrBehoGTKPOFwCKdBnbd',
+                'key_id' => 'rzp_test_SGoXBsBhe5l1b8',
+                'key_secret' => 'k0pKvLtd8P1xunidx1qo2E7F',
                 'currency' => 'INR',
                 'enabled' => true
             ],
@@ -67,14 +67,16 @@ class PaymentGateway
                     $this->config['razorpay']['key_id'] = $key;
                     $this->config['razorpay']['key_secret'] = $secret;
                     $this->config['razorpay']['enabled'] = (bool)$row['active'];
-                } elseif ($row['name'] === 'stripe' && $key && $secret) {
+                }
+                elseif ($row['name'] === 'stripe' && $key && $secret) {
                     $this->config['stripe']['publishable_key'] = $key;
                     $this->config['stripe']['secret_key'] = $secret;
                     $this->config['stripe']['enabled'] = (bool)$row['active'];
                 }
             }
-        } catch (Exception $e) {
-            // Silently fail — use fallback hardcoded config
+        }
+        catch (Exception $e) {
+        // Silently fail — use fallback hardcoded config
         }
     }
 
@@ -83,9 +85,11 @@ class PaymentGateway
      */
     private function decryptLaravel($payload, $key)
     {
-        if (!$payload) return null;
+        if (!$payload)
+            return null;
         $data = json_decode(base64_decode($payload), true);
-        if (!$data || !isset($data['iv'], $data['value'])) return null;
+        if (!$data || !isset($data['iv'], $data['value']))
+            return null;
         $iv = base64_decode($data['iv']);
         $decrypted = openssl_decrypt($data['value'], 'aes-256-cbc', $key, 0, $iv);
         return $decrypted !== false ? $decrypted : null;
@@ -146,7 +150,8 @@ class PaymentGateway
                 'gateway' => 'razorpay'
             ];
 
-        } catch (Exception $e) {
+        }
+        catch (Exception $e) {
             return [
                 'success' => false,
                 'error' => $e->getMessage()
@@ -184,7 +189,8 @@ class PaymentGateway
                 'gateway' => 'stripe'
             ];
 
-        } catch (Exception $e) {
+        }
+        catch (Exception $e) {
             return [
                 'success' => false,
                 'error' => $e->getMessage()
@@ -242,7 +248,8 @@ class PaymentGateway
 
             return ['success' => true, 'payment_id' => $paymentData['razorpay_payment_id']];
 
-        } catch (Exception $e) {
+        }
+        catch (Exception $e) {
             return ['success' => false, 'error' => $e->getMessage()];
         }
     }
@@ -259,11 +266,13 @@ class PaymentGateway
 
             if ($paymentIntent->status === 'succeeded') {
                 return ['success' => true, 'payment_id' => $paymentIntent->id];
-            } else {
+            }
+            else {
                 return ['success' => false, 'error' => 'Payment not completed'];
             }
 
-        } catch (Exception $e) {
+        }
+        catch (Exception $e) {
             return ['success' => false, 'error' => $e->getMessage()];
         }
     }
@@ -297,7 +306,8 @@ class PaymentGateway
 
             return ['success' => true];
 
-        } catch (Exception $e) {
+        }
+        catch (Exception $e) {
             return ['success' => false, 'error' => $e->getMessage()];
         }
     }
@@ -318,7 +328,8 @@ class PaymentGateway
 
             return ['success' => true];
 
-        } catch (Exception $e) {
+        }
+        catch (Exception $e) {
             return ['success' => false, 'error' => $e->getMessage()];
         }
     }

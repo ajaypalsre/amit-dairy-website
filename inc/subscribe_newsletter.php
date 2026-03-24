@@ -14,7 +14,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $response['message'] = 'Invalid email address.';
-    } else {
+    }
+    else {
         try {
             // Check if already subscribed
             $check = $conn->prepare("SELECT id FROM newsletter_subscribers WHERE email = ?");
@@ -22,18 +23,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($check->rowCount() > 0) {
                 $response['message'] = 'You are already subscribed.';
-            } else {
+            }
+            else {
                 // Insert new subscriber
                 $stmt = $conn->prepare("INSERT INTO newsletter_subscribers (email, status) VALUES (?, 1)");
                 $stmt->execute([$email]);
-                
+
                 // Send confirmation email with unsubscribe link using PHPMailer
                 // Use AWS server domain for unsubscribe link
-               
-$unsubscribe_link = 'https://amitdairyandsweets.com/../inc/unsubscribe_newsletter?email=' . urlencode($email);
-$subject = 'Thank you for subscribing to Amit Dairy & Sweets!';
 
-$message = "
+
+
+
+
+
+
+
+
+
+
+                
+require_once 'config.php';
+                $unsubscribe_link = $app_url . 'inc/unsubscribe_newsletter.php?email=' . urlencode($email);
+                $subject = 'Thank you for subscribing to Amit Dairy & Sweets!';
+                $message = "
 <div style='
     font-family: Arial, sans-serif;
     max-width: 600px;
@@ -80,35 +93,40 @@ $message = "
                             $data = json_decode(base64_decode($smtpRow['config']), true);
                             if ($data && isset($data['iv'], $data['value'])) {
                                 $decrypted = openssl_decrypt($data['value'], 'aes-256-cbc', $encKey, 0, base64_decode($data['iv']));
-                                if ($decrypted) $smtpConfig = json_decode($decrypted, true);
+                                if ($decrypted)
+                                    $smtpConfig = json_decode($decrypted, true);
                             }
                         }
-                    } catch (Exception $e) { /* fallback to hardcoded */ }
+                    }
+                    catch (Exception $e) { /* fallback to hardcoded */
+                    }
 
                     $mail->isSMTP();
-                    $mail->Host       = $smtpConfig['host'] ?? 'smtp.gmail.com';
-                    $mail->SMTPAuth   = true;
-                    $mail->Username   = $smtpConfig['username'] ?? 'j83367806@gmail.com';
-                    $mail->Password   = $smtpConfig['password'] ?? 'zidq gkgg snub hztg';
-                    $mail->SMTPSecure = ($smtpConfig['encryption'] ?? 'tls') === 'ssl' ? PHPMailer::ENCRYPTION_SMTPS : PHPMailer::ENCRYPTION_STARTTLS;
-                    $mail->Port       = $smtpConfig['port'] ?? 587;
+                    $mail->Host = $smtpConfig['host'] ?? 'smtp.gmail.com';
+                    $mail->SMTPAuth = true;
+                    $mail->Username = $smtpConfig['username'] ?? 'j83367806@gmail.com';
+                    $mail->Password = $smtpConfig['password'] ?? 'zidq gkgg snub hztg';
+                    $mail->SMTPSecure = ($smtpConfig['encryption'] ?? 'tls') === 'ssl' ?PHPMailer::ENCRYPTION_SMTPS : PHPMailer::ENCRYPTION_STARTTLS;
+                    $mail->Port = $smtpConfig['port'] ?? 587;
 
                     $fromEmail = $smtpConfig['from_email'] ?? $smtpConfig['username'] ?? 'j83367806@gmail.com';
-                    $fromName  = $smtpConfig['from_name'] ?? 'Amit Dairy & Sweets';
+                    $fromName = $smtpConfig['from_name'] ?? 'Amit Dairy & Sweets';
                     $mail->setFrom($fromEmail, $fromName);
                     $mail->addAddress($email);
 
                     $mail->isHTML(true);
                     $mail->Subject = $subject;
-                    $mail->Body    = $message;
+                    $mail->Body = $message;
 
                     $mail->send();
                     $response = ['status' => 'success', 'message' => 'Subscribed successfully!'];
-                } catch (Exception $e) {
+                }
+                catch (Exception $e) {
                     $response = ['status' => 'error', 'message' => 'Subscription saved, but failed to send confirmation email. Mailer Error: ' . $mail->ErrorInfo];
                 }
             }
-        } catch (PDOException $e) {
+        }
+        catch (PDOException $e) {
             $response['message'] = 'Database error: ' . $e->getMessage();
         }
     }
@@ -116,4 +134,4 @@ $message = "
 
 header('Content-Type: application/json');
 echo json_encode($response);
-exit; 
+exit;
