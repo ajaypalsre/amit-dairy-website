@@ -88,8 +88,8 @@ require_once 'config.php';
                         $smtpStmt->execute();
                         $smtpRow = $smtpStmt->fetch(PDO::FETCH_ASSOC);
                         if ($smtpRow && $smtpRow['active'] && $smtpRow['config']) {
-                            $appKey = 'base64:zldwTFUD4MI0lBseRn2xOPqs5pdAx340arLMoFJrIY4=';
-                            $encKey = base64_decode(str_replace('base64:', '', $appKey));
+                            require_once 'config.php';
+                            $encKey = base64_decode(str_replace('base64:', '', $app_key));
                             $data = json_decode(base64_decode($smtpRow['config']), true);
                             if ($data && isset($data['iv'], $data['value'])) {
                                 $decrypted = openssl_decrypt($data['value'], 'aes-256-cbc', $encKey, 0, base64_decode($data['iv']));

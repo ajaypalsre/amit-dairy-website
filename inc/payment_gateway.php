@@ -27,8 +27,8 @@ class PaymentGateway
     private function loadConfig()
     {
         // Laravel APP_KEY for decrypting stored credentials (must match amit-dairy .env)
-        $appKey = 'base64:zldwTFUD4MI0lBseRn2xOPqs5pdAx340arLMoFJrIY4=';
-        $encryptionKey = base64_decode(str_replace('base64:', '', $appKey));
+        require_once 'config.php';
+        $encryptionKey = base64_decode(str_replace('base64:', '', $app_key));
 
         // Default config (fallback if no DB records)
         $this->config = [
