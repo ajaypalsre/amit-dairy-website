@@ -250,6 +250,9 @@ $profileImage = $user['profile_image'] ?? '';
               <a href="order-history" class="nav-item active">
                 <i class="fa-solid fa-clock-rotate-left"></i> Order History
               </a>
+              <a href="user-subscriptions" class="nav-item">
+                <i class="fa-solid fa-calendar-check"></i> Subscriptions
+              </a>
               <!-- <a href="#" class="nav-item">
                 <i class="fa-solid fa-truck-fast"></i> Track Orders
               </a> -->
@@ -339,15 +342,15 @@ $profileImage = $user['profile_image'] ?? '';
                     $orderTotal += $lineTotal;
                     ?>
                     <div class="d-flex align-items-center gap-3 mb-3">
-                      <img src="<?= $base_url ?>storage/<?= htmlspecialchars($item['product_image'] ?? '') ?>"
+                      <img src="<?= htmlspecialchars((string)($base_url ?? '')) ?>storage/<?= htmlspecialchars((string)($item['product_image'] ?? '')) ?>"
                         class="product-thumb">
                       <div class="flex-grow-1">
                         <div class="fw-bold small">
-                          <?= htmlspecialchars($item['product_name']) ?>
+                          <?= htmlspecialchars((string)($item['product_name'] ?? '')) ?>
                         </div>
                         <div class="text-muted small">Qty:
                           <?= $quantity ?> |
-                          <?= htmlspecialchars($item['product_weight']) ?>
+                          <?= htmlspecialchars((string)($item['product_weight'] ?? '')) ?>
                         </div>
                         <?php if ($boxName !== '-' && !empty($boxName)): ?>
                           <div class="text-muted small mt-1">

@@ -201,7 +201,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscription_id'])) {
         ];
 
         // Redirect to payment page
-        header("Location: test_payment");
+        header("Location: subscription_payment");
         exit;
 
     } catch (Exception $e) {
@@ -837,7 +837,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscription_id'])) {
 
             if (!isValid) {
                 e.preventDefault();
-                Swal.fire('Validation Error', 'Please fill in all required fields.', 'warning');
+                Swal.fire('Error', 'Please fill in all required fields.', 'warning');
                 return;
             }
 

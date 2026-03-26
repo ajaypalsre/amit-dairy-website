@@ -239,6 +239,9 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
               <a href="order-history" class="nav-item">
                 <i class="fa-solid fa-clock-rotate-left"></i> Order History
               </a>
+              <a href="user-subscriptions" class="nav-item">
+                <i class="fa-solid fa-calendar-check"></i> Subscriptions
+              </a>
               <!-- <a href="#" class="nav-item">
                 <i class="fa-solid fa-truck-fast"></i> Track Orders
               </a> -->
