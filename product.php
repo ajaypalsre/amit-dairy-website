@@ -615,6 +615,7 @@ require_once __DIR__ . '/inc/config.php';
           </div>
 
           <div class="col-lg-5">
+
             <!-- ✅ Persistent Pincode Delivery Availability Check -->
             <div class="pincode-check-container shadow-sm">
               <label class="form-label fw-bold mb-2 small text-muted">Delivery Check</label>
@@ -630,6 +631,7 @@ require_once __DIR__ . '/inc/config.php';
                 <?php endif; ?>
               </div>
             </div>
+
           </div>
         </div>
 

@@ -325,6 +325,9 @@ $profileImage = $user['profile_image'] ?? '';
                   <span><i class="fa fa-truck me-1"></i> Delivery:
                     <?= date('d M Y', strtotime($order['delivery_date'])) ?>
                   </span>
+                  <span><i class="fa fa-credit-card me-1"></i> Payment:
+                    <span class="text-uppercase"><?= htmlspecialchars($order['payment_method'] ?? 'N/A') ?></span>
+                  </span>
                 </div>
 
                 <div class="p-3 bg-light rounded-4 mb-4">
