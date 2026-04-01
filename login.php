@@ -65,7 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['entered_otp'])) {
   if ($enteredOtp === $sessionOtp) {
     $_SESSION['otp_verified'] = true;
     echo json_encode(['status' => true]);
-  } else {
+  }
+  else {
     echo json_encode(['status' => false, 'message' => 'Invalid OTP']);
   }
   exit;
@@ -82,11 +83,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new_password'])) {
   // ✅ NEW CONDITION (OTP verify check)
   if (!isset($_SESSION['otp_verified']) || $_SESSION['otp_verified'] !== true) {
     $_SESSION['password_reset_error'] = "OTP not verified. Please verify first.";
-  } elseif ($newPass !== $confirmPass) {
+  }
+  elseif ($newPass !== $confirmPass) {
     $_SESSION['password_reset_error'] = "Passwords do not match.";
-  } elseif (empty($forgotInput)) {
+  }
+  elseif (empty($forgotInput)) {
     $_SESSION['password_reset_error'] = "Session expired. Please try again.";
-  } else {
+  }
+  else {
 
     $hashedPassword = password_hash($newPass, PASSWORD_DEFAULT);
 
@@ -144,75 +148,79 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new_password'])) {
   <?php
 
 
-  if (isset($_SESSION['user_id'])) {
-    header("Location: user-dashboard");
+if (isset($_SESSION['user_id'])) {
+  header("Location: user-dashboard");
+  exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  $login_input = trim($_POST['login_input'] ?? '');
+  $password = $_POST['password'] ?? '';
+
+
+  // ✅ Email format validation (strict)
+  if (!is_numeric($login_input)) {
+    if (!preg_match('/^[a-zA-Z0-9._%+-]+@[a-zA-Z]+\.[a-zA-Z]{2,}$/', $login_input)) {
+      $_SESSION['error'] = "Please enter a valid email like name@gmail.com";
+      header("Location: login");
+      exit;
+    }
+  }
+
+
+  if (empty($login_input) || empty($password)) {
+    $_SESSION['error'] = "Please enter email/phone and password.";
+    header("Location: login");
     exit;
   }
 
-  if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $login_input = trim($_POST['login_input'] ?? '');
-    $password = $_POST['password'] ?? '';
-
-
-    // ✅ Email format validation (strict)
-    if (!is_numeric($login_input)) {
-      if (!preg_match('/^[a-zA-Z0-9._%+-]+@[a-zA-Z]+\.[a-zA-Z]{2,}$/', $login_input)) {
-        $_SESSION['error'] = "Please enter a valid email like name@gmail.com";
-        header("Location: login");
-        exit;
-      }
+  try {
+    // ✅ Determine if login_input is phone or email
+    if (is_numeric($login_input) && strlen($login_input) === 10) {
+      $stmt = $conn->prepare("SELECT id, phone, password, status FROM users WHERE phone = ?");
+    }
+    else {
+      $stmt = $conn->prepare("SELECT id, email, password, status FROM users WHERE email = ?");
     }
 
+    $stmt->execute([$login_input]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (empty($login_input) || empty($password)) {
-      $_SESSION['error'] = "Please enter email/phone and password.";
-      header("Location: login");
-      exit;
-    }
-
-    try {
-      // ✅ Determine if login_input is phone or email
-      if (is_numeric($login_input) && strlen($login_input) === 10) {
-        $stmt = $conn->prepare("SELECT id, phone, password, status FROM users WHERE phone = ?");
-      } else {
-        $stmt = $conn->prepare("SELECT id, email, password, status FROM users WHERE email = ?");
-      }
-
-      $stmt->execute([$login_input]);
-      $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-      if ($user) {
-        // ✅ Check if account is active
-        if (strtolower($user['status']) !== 'active') {
-          $_SESSION['error'] = "Your account is inactive. Please contact support.";
-          header("Location: login");
-          exit;
-        }
-
-        // ✅ Verify password hash
-        if (password_verify($password, $user['password'])) {
-          $_SESSION['user_id'] = $user['id'];
-          header("Location: index");
-          exit;
-        } else {
-          $_SESSION['error'] = "Incorrect password.";
-          header("Location: login");
-          exit;
-        }
-      } else {
-        $_SESSION['error'] = "Account not found with provided email or phone.";
+    if ($user) {
+      // ✅ Check if account is active
+      if (strtolower($user['status']) !== 'active') {
+        $_SESSION['error'] = "Your account is inactive. Please contact support.";
         header("Location: login");
         exit;
       }
 
-    } catch (PDOException $e) {
-      error_log("Login error: " . $e->getMessage());
-      $_SESSION['error'] = "An error occurred. Please try again.";
+      // ✅ Verify password hash
+      if (password_verify($password, $user['password'])) {
+        $_SESSION['user_id'] = $user['id'];
+        header("Location: index");
+        exit;
+      }
+      else {
+        $_SESSION['error'] = "Incorrect password.";
+        header("Location: login");
+        exit;
+      }
+    }
+    else {
+      $_SESSION['error'] = "Account not found with provided email or phone.";
       header("Location: login");
       exit;
     }
+
   }
-  ?>
+  catch (PDOException $e) {
+    error_log("Login error: " . $e->getMessage());
+    $_SESSION['error'] = "An error occurred. Please try again.";
+    header("Location: login");
+    exit;
+  }
+}
+?>
 
 
 
@@ -250,7 +258,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new_password'])) {
       <div class="form-title">Welcom Back !</div>
       <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
-          <li class="breadcrumb-item"><a href="#">Home</a></li>
+          <li class="breadcrumb-item"><a href="index">Home</a></li>
           <li class="breadcrumb-item active" aria-current="page">Login Account</li>
         </ol>
       </nav>
@@ -260,7 +268,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new_password'])) {
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
         <?php unset($_SESSION['error']); ?>
-      <?php endif; ?>
+      <?php
+endif; ?>
 
       <form action="login" method="POST" novalidate>
         <!-- Email or Phone -->
@@ -277,14 +286,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new_password'])) {
             number.</div>
         </div>
 
-        <!-- Password -->
-        <!-- Password -->
-        <div class="mb-3 position-relative">
+     <!-- Password -->
+        <div class="position-relative">
           <label for="password" class="form-label">Password</label>
-          <input type="password" name="password" class="form-control" id="password" minlength="6" maxlength="8"
+          <input type="password" name="password" class="form-control" id="password" minlength="6" maxlength="20"
             placeholder="Enter your password" required>
           <i class="bi bi-eye-slash" id="togglePassword"
-            style="position:absolute; right:15px; top:42px; cursor:pointer;"></i>
+            style="position:absolute; right:15px; top:48px; cursor:pointer;"></i>
         </div>
 
         <script>
@@ -307,6 +315,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new_password'])) {
 
         </script>
 
+
+<!-- Forgot password -->
+        <div class="text-end">
+          <button type="button" onclick="openForgotModal()" class="btn btn-link"
+            style="text-decoration: none; color:#d4af66;">
+            Forgot Password?
+          </button>
+        </div>
+
         <!-- Terms Checkbox -->
         <div class="form-check mb-2">
           <input class="form-check-input" type="checkbox" id="terms" required>
@@ -323,13 +340,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new_password'])) {
 
 
 
-        <!-- Forgot password -->
-        <div class="text-end mb-2">
-          <button type="button" onclick="openForgotModal()" class="btn btn-link"
-            style="text-decoration: none; color:#d4af66;">
-            Forgot Password?
-          </button>
-        </div>
+        
 
         <!-- Buttons -->
         <button type="submit" class="btn btn-submit">Login</button>
@@ -555,7 +566,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new_password'])) {
         });
       </script>
       <?php unset($_SESSION['password_reset_success']); ?>
-    <?php endif; ?>
+    <?php
+endif; ?>
 
 
 

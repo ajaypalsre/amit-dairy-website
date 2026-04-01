@@ -2101,3 +2101,13 @@ Newsletter
   color: #ff9800;
   padding-left: 22px;
 }
+
+/* Hide numeric spin buttons/arrows globally */
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { 
+  -webkit-appearance: none; 
+  margin: 0; 
+}
+input[type=number] {
+  -moz-appearance: textfield;
+}

@@ -127,6 +127,27 @@ $profileImage = $user['profile_image'] ?? '';
     }
 
     .Outfit { font-family: 'Outfit', sans-serif; font-weight: 700; }
+
+    .sub-list {
+      max-height: 530px;
+      overflow-y: auto;
+      padding-right: 10px;
+    }
+
+    .sub-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    .sub-list::-webkit-scrollbar-track {
+      background: #f8fafc;
+      border-radius: 4px;
+    }
+    .sub-list::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .sub-list::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
   </style>
 </head>
 
@@ -176,6 +197,9 @@ $profileImage = $user['profile_image'] ?? '';
               <a href="privacy-policy" class="nav-item">
                 <i class="fa-solid fa-user-shield"></i> Privacy Policy
               </a>
+              <a href="refund-policy" class="nav-item">
+                <i class="fa-solid fa-money-bill-transfer"></i> Refund Policy
+              </a>
             </div>
 
             <a href="logout" class="logout-btn-custom mt-4">Sign Out Account</a>
@@ -189,81 +213,83 @@ $profileImage = $user['profile_image'] ?? '';
             <p class="text-muted small">Manage your active subscription plans</p>
           </div>
 
-          <?php
-          try {
-              $stmt = $conn->prepare("SELECT * FROM subscription_orders WHERE user_id = :user_id ORDER BY created_at DESC");
-              $stmt->execute(['user_id' => $user_id]);
-              $subscriptions = $stmt->fetchAll(PDO::FETCH_ASSOC);
+          <div class="sub-list">
+            <?php
+            try {
+                $stmt = $conn->prepare("SELECT * FROM subscription_orders WHERE user_id = :user_id ORDER BY created_at DESC");
+                $stmt->execute(['user_id' => $user_id]);
+                $subscriptions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-              if (empty($subscriptions)):
-          ?>
-            <div class="premium-card text-center py-5">
-              <i class="fa-solid fa-calendar-times fa-3x text-muted opacity-25 mb-3"></i>
-              <h5>No subscriptions yet</h5>
-              <p class="text-muted">Your active subscriptions will appear here.</p>
-              <a href="subscription" class="btn btn-primary mt-3 border-0" style="background: linear-gradient(135deg, #D6B669 0%, #f4d03f 100%); color: #000; font-weight: 600;">Explore Plans</a>
-            </div>
-          <?php
-              else:
-                foreach ($subscriptions as $sub):
-                  $statusClass = ($sub['status'] === 'active') ? 'status-active' : (($sub['status'] === 'pending') ? 'status-pending' : 'status-other');
-          ?>
-
-              <div class="order-history-card">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                  <div>
-                    <span class="text-muted small">Subscription Order</span>
-                    <h6 class="fw-bold mb-0">#<?= htmlspecialchars($sub['order_code']) ?></h6>
-                  </div>
-                  <span class="order-status-badge <?= $statusClass ?>">
-                    <?= htmlspecialchars(str_replace('_', ' ', $sub['status'])) ?>
-                  </span>
-                </div>
-
-                <div class="d-flex flex-wrap gap-4 text-muted small mb-4">
-                  <span><i class="fa fa-calendar-check me-1"></i> Start: <?= date('d M Y', strtotime($sub['delivery_date'])) ?></span>
-                  <span><i class="fa fa-clock me-1"></i> Expires: <?= date('d M Y', strtotime($sub['expiry_date'])) ?></span>
-                </div>
-
-                <div class="p-3 bg-light rounded-4 mb-4">
-                    <div class="d-flex align-items-center gap-3">
-                      <div class="flex-grow-1">
-                        <div class="fw-bold mb-1">
-                          <?= htmlspecialchars($sub['subscription_title']) ?>
-                        </div>
-                        <div class="text-muted small">
-                          <i class="fa-regular fa-calendar-days me-1"></i> Validity: <?= $sub['valid_days'] ?> Days
-                        </div>
-                        <div class="text-muted small mt-1">
-                          <i class="fa-solid fa-truck me-1"></i> Delivery Time: <?= htmlspecialchars($sub['delivery_time']) ?>
-                        </div>
-                      </div>
-                      <div class="text-end">
-                          <div class="fw-bold text-primary fs-5">₹<?= number_format(floatval($sub['subscription_price']), 2) ?></div>
-                      </div>
-                    </div>
-                </div>
-
-                <div class="d-flex justify-content-between align-items-center">
-                    <div class="small text-muted">
-                        Delivering to: <span class="fw-medium text-dark"><?= htmlspecialchars($sub['save_as']) ?> (<?= htmlspecialchars($sub['receiver_name']) ?>)</span>
-                    </div>
-
-                    <?php if ($sub['status'] === 'pending'): ?>
-                        <a href="subscription_payment?order_code=<?= urlencode($sub['order_code']) ?>" class="btn btn-sm" style="background: linear-gradient(45deg, #28a745, #20c997); color: white; border-radius: 8px;">
-                            Complete Payment
-                        </a>
-                    <?php endif; ?>
-                </div>
+                if (empty($subscriptions)):
+            ?>
+              <div class="premium-card text-center py-5">
+                <i class="fa-solid fa-calendar-times fa-3x text-muted opacity-25 mb-3"></i>
+                <h5>No subscriptions yet</h5>
+                <p class="text-muted">Your active subscriptions will appear here.</p>
+                <a href="subscription" class="btn btn-primary mt-3 border-0" style="background: linear-gradient(135deg, #D6B669 0%, #f4d03f 100%); color: #000; font-weight: 600;">Explore Plans</a>
               </div>
+            <?php
+                else:
+                  foreach ($subscriptions as $sub):
+                    $statusClass = ($sub['status'] === 'active') ? 'status-active' : (($sub['status'] === 'pending') ? 'status-pending' : 'status-other');
+            ?>
 
-          <?php 
-                endforeach; 
-              endif; 
-          } catch (PDOException $e) {
-              echo '<div class="alert alert-danger">Error fetching subscriptions. The table may not exist yet.</div>';
-          }
-          ?>
+                <div class="order-history-card">
+                  <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                      <span class="text-muted small">Subscription Order</span>
+                      <h6 class="fw-bold mb-0">#<?= htmlspecialchars($sub['order_code']) ?></h6>
+                    </div>
+                    <span class="order-status-badge <?= $statusClass ?>">
+                      <?= htmlspecialchars(str_replace('_', ' ', $sub['status'])) ?>
+                    </span>
+                  </div>
+
+                  <div class="d-flex flex-wrap gap-4 text-muted small mb-4">
+                    <span><i class="fa fa-calendar-check me-1"></i> Start: <?= date('d M Y', strtotime($sub['delivery_date'])) ?></span>
+                    <span><i class="fa fa-clock me-1"></i> Expires: <?= date('d M Y', strtotime($sub['expiry_date'])) ?></span>
+                  </div>
+
+                  <div class="p-3 bg-light rounded-4 mb-4">
+                      <div class="d-flex align-items-center gap-3">
+                        <div class="flex-grow-1">
+                          <div class="fw-bold mb-1">
+                            <?= htmlspecialchars($sub['subscription_title']) ?>
+                          </div>
+                          <div class="text-muted small">
+                            <i class="fa-regular fa-calendar-days me-1"></i> Validity: <?= $sub['valid_days'] ?> Days
+                          </div>
+                          <div class="text-muted small mt-1">
+                            <i class="fa-solid fa-truck me-1"></i> Delivery Time: <?= htmlspecialchars($sub['delivery_time']) ?>
+                          </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold text-primary fs-5">₹<?= number_format(floatval($sub['subscription_price']), 2) ?></div>
+                        </div>
+                      </div>
+                  </div>
+
+                  <div class="d-flex justify-content-between align-items-center">
+                      <div class="small text-muted">
+                          Delivering to: <span class="fw-medium text-dark"><?= htmlspecialchars($sub['save_as']) ?> (<?= htmlspecialchars($sub['receiver_name']) ?>)</span>
+                      </div>
+
+                      <?php if ($sub['status'] === 'pending'): ?>
+                          <a href="subscription_payment?order_code=<?= urlencode($sub['order_code']) ?>" class="btn btn-sm" style="background: linear-gradient(45deg, #28a745, #20c997); color: white; border-radius: 8px;">
+                              Complete Payment
+                          </a>
+                      <?php endif; ?>
+                  </div>
+                </div>
+
+            <?php 
+                  endforeach; 
+                endif; 
+            } catch (PDOException $e) {
+                echo '<div class="alert alert-danger">Error fetching subscriptions. The table may not exist yet.</div>';
+            }
+            ?>
+          </div>
         </div>
 
       </div>

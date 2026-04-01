@@ -3,7 +3,6 @@ session_start();
 
 
 
-// 🔴 YAHI PAR DALO (TOP PAR)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
   $receiver_phone = trim($_POST['receiver_phone']);
@@ -14,10 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
   }
 
-  // ✅ yahan se aage order save / payment ka code chalega
 }
-
-
 
 
 

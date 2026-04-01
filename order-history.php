@@ -181,6 +181,27 @@ $profileImage = $user['profile_image'] ?? '';
       font-family: 'Outfit', sans-serif;
       font-weight: 700;
     }
+
+    .orders-list {
+      max-height: 530px;
+      overflow-y: auto;
+      padding-right: 10px;
+    }
+
+    .orders-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    .orders-list::-webkit-scrollbar-track {
+      background: #f8fafc;
+      border-radius: 4px;
+    }
+    .orders-list::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .orders-list::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
   </style>
 </head>
 
@@ -265,6 +286,9 @@ $profileImage = $user['profile_image'] ?? '';
               <a href="privacy-policy" class="nav-item">
                 <i class="fa-solid fa-user-shield"></i> Privacy Policy
               </a>
+              <a href="refund-policy" class="nav-item">
+                <i class="fa-solid fa-money-bill-transfer"></i> Refund Policy
+              </a>
             </div>
 
             <a href="logout" class="logout-btn-custom mt-4">Sign Out Account</a>
@@ -286,113 +310,114 @@ $profileImage = $user['profile_image'] ?? '';
             <?php unset($_SESSION['error']); ?>
           <?php endif; ?>
 
-          <?php
-          $stmt = $conn->prepare("SELECT * FROM orders WHERE user_id = :user_id ORDER BY created_at DESC");
-          $stmt->execute(['user_id' => $user_id]);
-          $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-          if (empty($orders)):
-            ?>
-            <div class="premium-card text-center py-5">
-              <i class="fa-solid fa-box-open fa-3x text-muted opacity-25 mb-3"></i>
-              <h5>No orders yet</h5>
-              <p class="text-muted">Orders will appear here.</p>
-            </div>
+          <div class="orders-list">
             <?php
-          else:
-            foreach ($orders as $order):
-              $cartItems = json_decode($order['cart_data'], true) ?? [];
-              $statusClass = ($order['order_status'] === 'start_preparing') ? 'status-preparing' : 'status-other';
-              ?>
+            $stmt = $conn->prepare("SELECT * FROM orders WHERE user_id = :user_id AND order_status != 'address' ORDER BY created_at DESC");
+            $stmt->execute(['user_id' => $user_id]);
+            $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-              <div class="order-history-card">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                  <div>
-                    <span class="text-muted small">Order ID</span>
-                    <h6 class="fw-bold mb-0">#
-                      <?= htmlspecialchars($order['order_code']) ?>
-                    </h6>
-                  </div>
-                  <span class="order-status-badge <?= $statusClass ?>">
-                    <?= htmlspecialchars(str_replace('_', ' ', $order['order_status'])) ?>
-                  </span>
-                </div>
-
-                <div class="d-flex flex-wrap gap-4 text-muted small mb-4">
-                  <span><i class="fa fa-calendar-check me-1"></i>
-                    <?= date('d M Y', strtotime($order['created_at'])) ?>
-                  </span>
-                  <span><i class="fa fa-truck me-1"></i> Delivery:
-                    <?= date('d M Y', strtotime($order['delivery_date'])) ?>
-                  </span>
-                  <span><i class="fa fa-credit-card me-1"></i> Payment:
-                    <span class="text-uppercase"><?= htmlspecialchars($order['payment_method'] ?? 'N/A') ?></span>
-                  </span>
-                </div>
-
-                <div class="p-3 bg-light rounded-4 mb-4">
-                  <?php
-                  $orderTotal = 0;
-                  foreach ($cartItems as $item):
-                    $productPrice = floatval($item['product_price'] ?? 0);
-                    $boxPrice = floatval($item['box_price'] ?? 0);
-                    $quantity = intval($item['quantity'] ?? 1);
-                    $boxQty = intval($item['box_qty'] ?? 0);
-                    $boxName = trim($item['box_name'] ?? '-');
-                    $customText = trim($item['custom_text'] ?? '');
-                    
-                    $lineTotal = ($productPrice * $quantity) + ($boxPrice * $boxQty);
-                    $orderTotal += $lineTotal;
-                    ?>
-                    <div class="d-flex align-items-center gap-3 mb-3">
-                      <img src="<?= htmlspecialchars((string)($base_url ?? '')) ?>storage/<?= htmlspecialchars((string)($item['product_image'] ?? '')) ?>"
-                        class="product-thumb">
-                      <div class="flex-grow-1">
-                        <div class="fw-bold small">
-                          <?= htmlspecialchars((string)($item['product_name'] ?? '')) ?>
-                        </div>
-                        <div class="text-muted small">Qty:
-                          <?= $quantity ?> |
-                          <?= htmlspecialchars((string)($item['product_weight'] ?? '')) ?>
-                        </div>
-                        <?php if ($boxName !== '-' && !empty($boxName)): ?>
-                          <div class="text-muted small mt-1">
-                            <i class="fa-solid fa-box fa-sm me-1"></i> Box: <?= htmlspecialchars($boxName) ?> 
-                            <?php if ($boxPrice > 0): ?>
-                              <span class="ms-1">(₹<?= number_format($boxPrice, 2) ?> x <?= $boxQty ?>)</span>
-                            <?php endif; ?>
-                          </div>
-                          <?php if (!empty($customText)): ?>
-                            <div class="text-muted small fst-italic">
-                              <i class="fa-solid fa-quote-left fa-xs me-1 text-light-muted"></i>"<?= htmlspecialchars($customText) ?>"
-                            </div>
-                          <?php endif; ?>
-                        <?php endif; ?>
-                      </div>
-                      <div class="fw-bold small text-primary">₹
-                        <?= number_format($lineTotal, 2) ?>
-                      </div>
-                    </div>
-                  <?php endforeach; ?>
-                </div>
-
-                <div class="d-flex justify-content-between align-items-center">
-                  <div class="Outfit">Total: <span class="text-primary fs-5 ms-1">₹
-                      <?= number_format(floatval($order['subtotal']), 2) ?>
-                    </span></div>
-
-                  <form method="POST" action="inc/reorder" class="d-flex gap-2">
-                    <input type="hidden" name="cart_data" value="<?= htmlspecialchars($order['cart_data']) ?>">
-                    <button class="btn btn-reorder">Reorder</button>
-                    <button type="button" class="btn btn-cancel-custom cancel-btn" data-id="<?= $order['id'] ?>"
-                      <?= ($order['order_status'] === 'start_preparing' || $order['order_status'] === 'cancelled') ? 'disabled' : '' ?>>
-                      Cancel
-                    </button>
-                  </form>
-                </div>
+            if (empty($orders)): ?>
+              <div class="premium-card text-center py-5">
+                <i class="fa-solid fa-box-open fa-3x text-muted opacity-25 mb-3"></i>
+                <h5>No orders yet</h5>
+                <p class="text-muted">Orders will appear here.</p>
               </div>
+              <?php
+            else:
+              foreach ($orders as $order):
+                $cartItems = json_decode($order['cart_data'], true) ?? [];
+                $statusClass = ($order['order_status'] === 'start_preparing') ? 'status-preparing' : 'status-other';
+                ?>
 
-            <?php endforeach; endif; ?>
+                <div class="order-history-card">
+                  <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                      <span class="text-muted small">Order ID</span>
+                      <h6 class="fw-bold mb-0">#
+                        <?= htmlspecialchars($order['order_code']) ?>
+                      </h6>
+                    </div>
+                    <span class="order-status-badge <?= $statusClass ?>">
+                      <?= htmlspecialchars(str_replace('_', ' ', $order['order_status'])) ?>
+                    </span>
+                  </div>
+
+                  <div class="d-flex flex-wrap gap-4 text-muted small mb-4">
+                    <span><i class="fa fa-calendar-check me-1"></i>
+                      <?= date('d M Y', strtotime($order['created_at'])) ?>
+                    </span>
+                    <span><i class="fa fa-truck me-1"></i> Delivery:
+                      <?= date('d M Y', strtotime($order['delivery_date'])) ?>
+                    </span>
+                    <span><i class="fa fa-credit-card me-1"></i> Payment:
+                      <span class="text-uppercase"><?= htmlspecialchars($order['payment_method'] ?? 'N/A') ?></span>
+                    </span>
+                  </div>
+
+                  <div class="p-3 bg-light rounded-4 mb-4">
+                    <?php
+                    $orderTotal = 0;
+                    foreach ($cartItems as $item):
+                      $productPrice = floatval($item['product_price'] ?? 0);
+                      $boxPrice = floatval($item['box_price'] ?? 0);
+                      $quantity = intval($item['quantity'] ?? 1);
+                      $boxQty = intval($item['box_qty'] ?? 0);
+                      $boxName = trim($item['box_name'] ?? '-');
+                      $customText = trim($item['custom_text'] ?? '');
+
+                      $lineTotal = ($productPrice * $quantity) + ($boxPrice * $boxQty);
+                      $orderTotal += $lineTotal;
+                      ?>
+                      <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="<?= htmlspecialchars((string) ($base_url ?? '')) ?>storage/<?= htmlspecialchars((string) ($item['product_image'] ?? '')) ?>"
+                          class="product-thumb">
+                        <div class="flex-grow-1">
+                          <div class="fw-bold small">
+                            <?= htmlspecialchars((string) ($item['product_name'] ?? '')) ?>
+                          </div>
+                          <div class="text-muted small">Qty:
+                            <?= $quantity ?> |
+                            <?= htmlspecialchars((string) ($item['product_weight'] ?? '')) ?>
+                          </div>
+                          <?php if ($boxName !== '-' && !empty($boxName)): ?>
+                            <div class="text-muted small mt-1">
+                              <i class="fa-solid fa-box fa-sm me-1"></i> Box: <?= htmlspecialchars($boxName) ?> 
+                              <?php if ($boxPrice > 0): ?>
+                                <span class="ms-1">(₹<?= number_format($boxPrice, 2) ?> x <?= $boxQty ?>)</span>
+                              <?php endif; ?>
+                            </div>
+                            <?php if (!empty($customText)): ?>
+                              <div class="text-muted small fst-italic">
+                                <i class="fa-solid fa-quote-left fa-xs me-1 text-light-muted"></i>"<?= htmlspecialchars($customText) ?>"
+                              </div>
+                            <?php endif; ?>
+                          <?php endif; ?>
+                        </div>
+                        <div class="fw-bold small text-primary">₹
+                          <?= number_format($lineTotal, 2) ?>
+                        </div>
+                      </div>
+                    <?php endforeach; ?>
+                  </div>
+
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div class="Outfit">Total: <span class="text-primary fs-5 ms-1">₹
+                        <?= number_format(floatval($order['subtotal']), 2) ?>
+                      </span></div>
+
+                    <form method="POST" action="inc/reorder" class="d-flex gap-2">
+                      <input type="hidden" name="cart_data" value="<?= htmlspecialchars($order['cart_data']) ?>">
+                      <button class="btn btn-reorder">Reorder</button>
+                      <button type="button" class="btn btn-cancel-custom cancel-btn" data-id="<?= $order['id'] ?>"
+                        <?= ($order['order_status'] === 'start_preparing' || $order['order_status'] === 'cancelled') ? 'disabled' : '' ?>>
+                        Cancel
+                      </button>
+                    </form>
+                  </div>
+                </div>
+
+              <?php endforeach; endif; ?>
+          </div>
         </div>
 
       </div>

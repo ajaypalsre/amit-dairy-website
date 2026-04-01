@@ -79,7 +79,18 @@ require_once 'inc/db.php';
     }
 
     .form-control {
-      background-color: #D6B66933;
+      background-color: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 8px;
+      padding: 12px 15px;
+      transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+      background-color: white;
+      border-color: #d1a94a;
+      box-shadow: 0 0 0 4px rgba(209, 169, 74, 0.15); /* Slightly softer box shadow */
+      outline: none;
     }
 
     .box-card {
@@ -229,62 +240,122 @@ require_once 'inc/db.php';
     .header {
       z-index: 1030 !important;
     }
-    /* Pincode Check Styles */
-    .pincode-check-container {
-      background: #fdfaf0;
-      border: 1px solid #d1a94a66;
-      border-radius: 12px;
-      padding: 15px;
-      margin-bottom: 20px;
-    }
-
-    .pincode-input-group {
+    /* Zepto-style thumbnail gallery */
+    .product-gallery-wrapper {
       display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .product-thumbnails {
+      display: flex;
+      flex-direction: column;
       gap: 10px;
-      margin-bottom: 8px;
+      max-height: 500px;
+      overflow-y: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      position: relative;
+      min-width: 80px;
     }
 
-    .pincode-input {
-      flex: 1;
-      border: 1px solid #d1a94a;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 14px;
-      outline: none;
-    }
-
-    .pincode-input:focus {
-      box-shadow: 0 0 0 2px rgba(209, 169, 74, 0.2);
-    }
-
-    .btn-check-pincode {
-      background: #d1a94a;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 20px;
-      font-weight: 600;
-      transition: all 0.3s ease;
-    }
-
-    .btn-check-pincode:hover {
-      background: #b08a2a;
-    }
-
-    .pincode-status {
-      font-size: 13px;
-      margin-top: 5px;
+    .product-thumbnails::-webkit-scrollbar {
       display: none;
     }
 
-    .pincode-status.success {
-      color: #198754;
+    .thumbnails-track {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .thumb-item {
+      width: 70px;
+      height: 70px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #e9ecef;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+      background: #f8f9fa;
+    }
+
+    .thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       display: block;
     }
 
-    .pincode-status.error {
-      color: #dc3545;
-      display: block;
+    .thumb-item.active {
+      border-color: #d1a94a;
+      box-shadow: 0 0 0 2px rgba(209, 169, 74, 0.3);
+      transform: scale(0.95);
+    }
+
+    .thumb-nav-btn {
+      display: none !important; /* Removed as per user request */
+    }
+
+    .product-main-image-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .product-main-image-wrap .product-image {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      border-radius: 15px;
+      border: 1px solid #f0f0f0;
+      overflow: hidden;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+    }
+
+    .product-main-image-wrap .product-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transition: opacity 0.25s ease;
+    }
+
+    @media (max-width: 576px) {
+      .product-gallery-wrapper {
+        flex-direction: column-reverse;
+      }
+      .product-thumbnails {
+        flex-direction: row;
+        max-height: none;
+        max-width: 100%;
+        overflow: hidden;
+        min-width: auto;
+      }
+      .thumbnails-track {
+        flex-direction: row;
+      }
+      .thumb-nav-btn {
+        width: 28px;
+        height: 70px;
+      }
+      .thumb-item {
+        width: 60px;
+        height: 60px;
+      }
+    }
+
+    /* Hide numeric spin buttons/arrows */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+      -webkit-appearance: none; 
+      margin: 0; 
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
     }
   </style>
 
@@ -357,19 +428,48 @@ require_once 'inc/db.php';
       <div class="container">
         <div class="row align-items-center">
           <div class="col-lg-6 mb-4 mb-lg-0">
-            <div class="product-image position-relative">
-              <img src="<?= $base_url ?>storage/<?= htmlspecialchars($product['product_image']) ?>"
-                alt="<?= htmlspecialchars($product['name']) ?>">
+            <?php
+              $subImagesArr = [];
+              if (!empty($product['sub_images'])) {
+                $subImagesArr = json_decode($product['sub_images'], true) ?: [];
+              }
+              // Resolve paths from Laravel storage
+              $allImages = array_map(fn($p) => $base_url . 'storage/' . $p, array_merge([$product['product_image']], $subImagesArr));
+            ?>
 
-              <form method="post" action="inc/add_to_wishlist" class="wishlist-form position-absolute"
-                style="top: 5px; left: 5px; margin: 0;">
-                <input type="hidden" name="product_id" value="<?= $product['id'] ?>">
-                <?php $inWishlist = isset($_SESSION['wishlist'][$product['id']]); ?>
-                <button type="submit" class="btn p-0 border-0 bg-transparent wishlist-btn" title="Add to Wishlist"
-                  data-id="<?= $product['id'] ?>">
-                  <i class="bi <?= $inWishlist ? 'bi-heart-fill text-danger' : 'bi-heart text-black' ?> fs-3"></i>
-                </button>
-              </form>
+            <div class="product-gallery-wrapper">
+              <?php if (count($allImages) > 1): ?>
+              <!-- Vertical thumbnail sidebar -->
+              <div class="product-thumbnails" id="productThumbSidebar">
+                <div class="thumbnails-track" id="thumbTrack">
+                  <?php foreach ($allImages as $idx => $imgUrl): ?>
+                    <div class="thumb-item <?= $idx === 0 ? 'active' : '' ?>" 
+                         onclick="switchMainImage(this, '<?= htmlspecialchars($imgUrl) ?>')"
+                         data-src="<?= htmlspecialchars($imgUrl) ?>">
+                      <img src="<?= htmlspecialchars($imgUrl) ?>" alt="Product view <?= $idx + 1 ?>" loading="lazy">
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+              <?php endif; ?>
+
+              <!-- Main image -->
+              <div class="product-main-image-wrap">
+                <div class="product-image position-relative">
+                  <img id="mainProductImage" src="<?= htmlspecialchars($allImages[0]) ?>"
+                    alt="<?= htmlspecialchars($product['name']) ?>">
+
+                  <form method="post" action="inc/add_to_wishlist" class="wishlist-form position-absolute"
+                    style="top: 5px; left: 5px; margin: 0;">
+                    <input type="hidden" name="product_id" value="<?= $product['id'] ?>">
+                    <?php $inWishlist = isset($_SESSION['wishlist'][$product['id']]); ?>
+                    <button type="submit" class="btn p-0 border-0 bg-transparent wishlist-btn" title="Add to Wishlist"
+                      data-id="<?= $product['id'] ?>">
+                      <i class="bi <?= $inWishlist ? 'bi-heart-fill text-danger' : 'bi-heart text-black' ?> fs-3"></i>
+                    </button>
+                  </form>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -404,7 +504,7 @@ require_once 'inc/db.php';
                 <div class="qty-box d-flex align-items-center">
                   <button class="btn btn-sm p-0 border-0 minus-btn">−</button>
                   <input type="number" name="sweetBoxQty" class="qty-val mx-2" value="1" min="1" max="99"
-                    style="width: 40px; border: none; text-align: center;" data-min="1" data-max="99">
+                    style="width: 40px; border: none; text-align: center;" data-min="1" data-max="99" readonly>
                   <button class="btn btn-sm p-0 border-0 plus-btn">+</button>
                 </div>
 
@@ -425,21 +525,6 @@ require_once 'inc/db.php';
                     </select>
                   </div>
                 <?php endif; ?>
-              </div>
-
-              <!-- Pincode Delivery Availability Check -->
-              <div class="pincode-check-container">
-                <label class="form-label fw-bold mb-2">Check Delivery Availability</label>
-                <div class="pincode-input-group">
-                  <input type="text" class="pincode-input" id="deliveryPincode" placeholder="Enter Pincode" maxlength="6" 
-                         value="<?= $_SESSION['delivery_pincode'] ?? '' ?>">
-                  <button type="button" class="btn-check-pincode" id="checkPincodeBtn">Check</button>
-                </div>
-                <div id="pincodeStatusMsg" class="pincode-status <?= isset($_SESSION['delivery_pincode']) ? 'success' : '' ?>">
-                  <?php if(isset($_SESSION['delivery_pincode'])): ?>
-                    <i class="bi bi-check-circle-fill me-1"></i>Delivery available to <?= $_SESSION['delivery_pincode'] ?>
-                  <?php endif; ?>
-                </div>
               </div>
 
               <div class="container d-flex gap-4 mt-4 px-0">
@@ -529,7 +614,7 @@ require_once 'inc/db.php';
     <!-- BUY NOW CHECKOUT MODAL (CART PAGE STYLE) -->
     <div class="modal fade" id="buyNowCheckoutModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-        <form id="buyNowPlaceOrderForm" method="post" class="modal-content border-0 shadow rounded-4 p-4 bg-white">
+        <form id="buyNowPlaceOrderForm" method="post" class="modal-content border-0 shadow rounded-4 bg-white">
           <input type="hidden" id="buynow_product_id" name="product_id">
           <input type="hidden" id="buynow_box_id" name="box_id">
           <input type="hidden" id="buynow_box_name" name="box_name">
@@ -540,7 +625,7 @@ require_once 'inc/db.php';
           <input type="hidden" name="box_qty" id="buynow_number_of_boxes" value="1">
           <input type="hidden" name="selected_type" id="buynow_selected_type" value="1000">
 
-          <div class="modal-body p-0">
+          <div class="modal-body p-4">
             <div class="mb-4">
               <div class="d-flex align-items-start">
                 <div class="me-2"><i class="bi bi-geo-alt-fill text-warning fs-4"></i></div>
@@ -553,18 +638,18 @@ require_once 'inc/db.php';
 
             <!-- Address Fields -->
             <div class="mb-3">
-              <input type="text" class="form-control border-0 rounded-3" name="address_details"
-                placeholder="Add Detailed Address" required>
+              <input type="text" class="form-control rounded-3" name="address_details"
+                placeholder="e.g. Landmark, Near City Mall" required>
             </div>
 
             <div class="mb-3">
               <label class="form-label small">House / Flat / Block No.</label>
-              <input type="text" class="form-control border-0 rounded-3" name="house_block" required>
+              <input type="text" class="form-control rounded-3" name="house_block" placeholder="e.g. Flat 101, B-Block" required autocapitalize="words">
             </div>
 
             <div class="mb-3">
               <label class="form-label small">Apartment / Road / Area</label>
-              <input type="text" class="form-control border-0 rounded-3" name="area_road" required>
+              <input type="text" class="form-control rounded-3" name="area_road" placeholder="e.g. Sector 15, MG Road" required autocapitalize="words">
             </div>
 
             <!-- Save As Buttons -->
@@ -585,13 +670,13 @@ require_once 'inc/db.php';
             <!-- Delivery Date & Time -->
             <div class="mb-3">
               <label class="form-label small">Delivery Date</label>
-              <input type="text" class="form-control border-0 rounded-3" name="delivery_date" id="buynow_delivery_date"
-                required placeholder="Select a date">
+              <input type="text" class="form-control rounded-3" name="delivery_date" id="buynow_delivery_date"
+                required placeholder="Select a delivery date">
             </div>
 
             <div class="mb-4">
               <label class="form-label small">Delivery Time</label>
-              <select class="form-control border-0 rounded-3" name="delivery_time" id="buynow_delivery_time" required>
+              <select class="form-control rounded-3" name="delivery_time" id="buynow_delivery_time" required>
                 <option value="">Select Delivery Time</option>
                 <?php foreach ($timeSlots as $time):
                   $startFormatted = date("g:i A", strtotime($time['start_time']));
@@ -609,15 +694,15 @@ require_once 'inc/db.php';
             <!-- Receiver Info -->
             <div class="mb-3">
               <label class="form-label small">Receiver's Name</label>
-              <input type="text" class="form-control border-0 rounded-3" name="receiver_name"
-                value="<?= htmlspecialchars($receiver_name) ?>" required>
+              <input type="text" class="form-control rounded-3" name="receiver_name"
+                value="<?= htmlspecialchars($receiver_name) ?>" placeholder="Enter receiver's full name" required>
             </div>
 
             <div class="mb-4">
               <label class="form-label small">Receiver's Phone Number</label>
-              <input type="text" class="form-control border-0 rounded-3" name="receiver_phone"
+              <input type="text" class="form-control rounded-3" name="receiver_phone"
                 value="<?= htmlspecialchars($receiver_phone) ?>" required maxlength="10" pattern="[6-9][0-9]{9}"
-                placeholder="Enter 10 digit mobile number" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                placeholder="Enter 10-digit mobile number" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
               <small class="text-muted">Enter valid 10-digit Indian mobile number</small>
             </div>
 
@@ -712,7 +797,7 @@ require_once 'inc/db.php';
     <!-- Regular Checkout Modal (for Add to Cart) -->
     <div class="modal fade" id="checkoutModal" tabindex="-1" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
-        <form id="placeOrderForm" method="post" class="modal-content border-0 shadow rounded-4 p-4 bg-white">
+        <form id="placeOrderForm" method="post" class="modal-content border-0 shadow rounded-4 bg-white">
           <input type="hidden" id="modal_product_id" name="product_id">
           <input type="hidden" id="modal_box_id" name="box_id">
           <input type="hidden" id="modal_box_name" name="box_name">
@@ -722,7 +807,7 @@ require_once 'inc/db.php';
           <input type="hidden" id="modal_quantity" name="quantity">
           <input type="hidden" name="box_qty" id="modal_number_of_boxes" value="1">
 
-          <div class="modal-body p-0">
+          <div class="modal-body p-4">
             <div class="mb-4">
               <div class="d-flex align-items-start">
                 <div class="me-2"><i class="bi bi-geo-alt-fill text-warning fs-4"></i></div>
@@ -734,18 +819,18 @@ require_once 'inc/db.php';
             </div>
 
             <div class="mb-3">
-              <input type="text" class="form-control border-0 rounded-3" name="address_details"
-                placeholder="Add Detailed Address" required>
+              <input type="text" class="form-control rounded-3" name="address_details"
+                placeholder="e.g. Landmark, Near City Mall" required>
             </div>
 
             <div class="mb-3">
               <label class="form-label small">House / Flat / Block No.</label>
-              <input type="text" class="form-control border-0 rounded-3" name="house_block" required>
+              <input type="text" class="form-control rounded-3" name="house_block" placeholder="e.g. Flat 101, B-Block" required>
             </div>
 
             <div class="mb-3">
               <label class="form-label small">Apartment / Road / Area</label>
-              <input type="text" class="form-control border-0 rounded-3" name="area_road" required>
+              <input type="text" class="form-control rounded-3" name="area_road" placeholder="e.g. Sector 15, MG Road" required>
             </div>
 
             <label class="form-label small d-block mb-2">Save As</label>
@@ -763,13 +848,13 @@ require_once 'inc/db.php';
 
             <div class="mb-3">
               <label class="form-label small">Delivery Date</label>
-              <input type="text" class="form-control border-0 rounded-3" name="delivery_date" id="delivery_date"
-                required placeholder="Select a date">
+              <input type="text" class="form-control rounded-3" name="delivery_date" id="delivery_date"
+                required placeholder="Select a delivery date">
             </div>
 
             <div class="mb-4">
               <label class="form-label small">Delivery Time</label>
-              <select class="form-control border-0 rounded-3" name="delivery_time" id="delivery_time" required>
+              <select class="form-control rounded-3" name="delivery_time" id="delivery_time" required>
                 <option value="">Select Delivery Time</option>
                 <?php foreach ($timeSlots as $time):
                   $startFormatted = date("g:i A", strtotime($time['start_time']));
@@ -786,15 +871,15 @@ require_once 'inc/db.php';
 
             <div class="mb-3">
               <label class="form-label small">Receiver's Name</label>
-              <input type="text" class="form-control border-0 rounded-3" name="receiver_name"
-                value="<?= htmlspecialchars($receiver_name) ?>" required>
+              <input type="text" class="form-control rounded-3" name="receiver_name"
+                value="<?= htmlspecialchars($receiver_name) ?>" placeholder="Enter receiver's full name" required>
             </div>
 
             <div class="mb-4">
               <label class="form-label small">Receiver's Phone Number</label>
-              <input type="text" class="form-control border-0 rounded-3" name="receiver_phone"
+              <input type="text" class="form-control rounded-3" name="receiver_phone"
                 value="<?= htmlspecialchars($receiver_phone) ?>" required maxlength="10" pattern="[6-9][0-9]{9}"
-                placeholder="Enter 10 digit mobile number" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                placeholder="Enter 10-digit mobile number" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
               <small class="text-muted">Enter valid 10-digit Indian mobile number</small>
             </div>
 
@@ -807,6 +892,34 @@ require_once 'inc/db.php';
       </div>
     </div>
   </main>
+
+  <!-- ✅ Pincode Modal -->
+  <div class="modal fade" id="pincodeModal" tabindex="-1" aria-labelledby="pincodeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow-lg rounded-4 border-0">
+        <form id="pincodeForm" class="needs-validation" novalidate>
+          <div class="modal-header text-white rounded-top-4" style="background-color: #D6B669;">
+            <h5 class="modal-title mx-auto" id="pincodeModalLabel">🚚 Delivery Check</h5>
+            <button type="button" class="btn-close btn-close-white ms-0" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body p-4">
+            <p class="text-center mb-3 text-muted">Please enter your 6-digit pincode to check delivery availability in your area.</p>
+            <div class="mb-3">
+              <input type="text" class="form-control form-control-lg text-center fw-semibold border-primary shadow-sm"
+                id="pincodeInput" placeholder="e.g. 110001" required maxlength="6" pattern="\d{6}">
+              <div class="invalid-feedback text-center">
+                Please enter a valid 6-digit pincode.
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer px-4 pb-4 pt-0 border-0">
+            <button type="submit" class="btn w-100 btn-lg rounded-pill shadow-sm"
+              style="background-color: #D6B669;">Check Availability</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
 
   <?php include('inc/footer.php'); ?>
 
@@ -821,6 +934,60 @@ require_once 'inc/db.php';
   <!-- Flatpickr -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+  <!-- Gallery thumbnail JS -->
+  <script>
+    (function() {
+      var currentThumbOffset = 0;
+      var THUMB_STEP = 80;
+      var maxVisible = 5;
+
+      window.switchMainImage = function(thumbEl, src) {
+        var mainImg = document.getElementById('mainProductImage');
+        if (mainImg) {
+          mainImg.style.opacity = '0';
+          setTimeout(function() {
+            mainImg.src = src;
+            mainImg.style.opacity = '1';
+          }, 200);
+        }
+        document.querySelectorAll('.thumb-item').forEach(function(el) {
+          el.classList.remove('active');
+        });
+        thumbEl.classList.add('active');
+      };
+
+      window.scrollThumbs = function(dir) {
+        var track = document.getElementById('thumbTrack');
+        var thumbItems = track ? track.querySelectorAll('.thumb-item') : [];
+        var total = thumbItems.length;
+        if (total <= maxVisible) return;
+
+        currentThumbOffset += dir;
+        var maxOffset = total - maxVisible;
+        if (currentThumbOffset < 0) currentThumbOffset = 0;
+        if (currentThumbOffset > maxOffset) currentThumbOffset = maxOffset;
+
+        if (track) {
+          track.style.transform = 'translateY(-' + (currentThumbOffset * THUMB_STEP) + 'px)';
+        }
+
+        var upBtn = document.getElementById('thumbUpBtn');
+        var downBtn = document.getElementById('thumbDownBtn');
+        if (upBtn) upBtn.disabled = (currentThumbOffset === 0);
+        if (downBtn) downBtn.disabled = (currentThumbOffset >= maxOffset);
+      };
+
+      document.addEventListener('DOMContentLoaded', function() {
+        var track = document.getElementById('thumbTrack');
+        var thumbItems = track ? track.querySelectorAll('.thumb-item') : [];
+        var downBtn = document.getElementById('thumbDownBtn');
+        if (downBtn && thumbItems.length <= maxVisible) {
+          downBtn.disabled = true;
+        }
+      });
+    })();
+  </script>
 
   <script>
     // ========== SINGLE SOURCE OF TRUTH ==========
@@ -863,58 +1030,67 @@ require_once 'inc/db.php';
         }
       }
 
-      // ========== PINCODE VERIFICATION ==========
-      function initPincodeCheck() {
-        const checkBtn = document.getElementById('checkPincodeBtn');
-        const pincodeInput = document.getElementById('deliveryPincode');
-        const statusMsg = document.getElementById('pincodeStatusMsg');
+      // ========== PINCODE MODAL HANDLER ==========
+      function initPincodeModal() {
+        window.isPincodeVerified = <?= isset($_SESSION['delivery_pincode']) ? 'true' : 'false' ?>;
 
-        if (!checkBtn || !pincodeInput || !statusMsg) return;
+        const pincodeForm = document.getElementById('pincodeForm');
+        if (!pincodeForm) return;
 
-        checkBtn.addEventListener('click', function() {
-          const pincode = pincodeInput.value.trim();
-          
-          if (!pincode || pincode.length !== 6 || isNaN(pincode)) {
-            statusMsg.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Please enter a valid 6-digit pincode';
-            statusMsg.className = 'pincode-status error';
+        pincodeForm.addEventListener('submit', function(e) {
+          e.preventDefault();
+          const pin = document.getElementById('pincodeInput').value.trim();
+
+          if (!/^\d{6}$/.test(pin)) {
+            document.getElementById('pincodeInput').classList.add('is-invalid');
             return;
           }
-
-          checkBtn.disabled = true;
-          checkBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+          document.getElementById('pincodeInput').classList.remove('is-invalid');
 
           const formData = new FormData();
-          formData.append('pincode', pincode);
+          formData.append('pincode', pin);
 
-          fetch('inc/verify_pincode', {
-            method: 'POST',
-            body: formData
-          })
-          .then(res => res.json())
-          .then(data => {
-            checkBtn.disabled = false;
-            checkBtn.innerHTML = 'Check';
-            
-            if (data.status) {
-              statusMsg.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' + data.message;
-              statusMsg.className = 'pincode-status success';
-              window.isPincodeVerified = true;
-            } else {
-              statusMsg.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>' + data.message;
-              statusMsg.className = 'pincode-status error';
-              window.isPincodeVerified = false;
-            }
-          })
-          .catch(err => {
-            checkBtn.disabled = false;
-            checkBtn.innerHTML = 'Check';
-            console.error('Pincode check error:', err);
-            Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to verify pincode' });
-          });
+          fetch('inc/verify_pincode', { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(data => {
+              if (data.status) {
+                window.isPincodeVerified = true;
+                bootstrap.Modal.getInstance(document.getElementById('pincodeModal')).hide();
+
+                Swal.fire({
+                  icon: 'success',
+                  title: 'Available!',
+                  text: 'Delivery is available to ' + pin,
+                  toast: true,
+                  position: 'top-end',
+                  showConfirmButton: false,
+                  timer: 3000
+                }).then(() => {
+                  // Re-trigger the pending action
+                  if (window.pendingAction === 'addToCart') {
+                    document.querySelector('.add-to-cart-btn')?.click();
+                  } else if (window.pendingAction === 'buyNow') {
+                    document.querySelector('.buy-now-btn')?.click();
+                  }
+                  window.pendingAction = null;
+                });
+              } else {
+                Swal.fire({
+                  icon: 'error',
+                  title: 'Oops!',
+                  text: data.message || 'We do not deliver to this pincode.',
+                  confirmButtonColor: '#d33'
+                });
+              }
+            })
+            .catch(() => {
+              Swal.fire({ icon: 'error', title: 'Error', text: 'Something went wrong while checking the pincode.' });
+            });
         });
 
-        // Pre-verified check
-        window.isPincodeVerified = <?= isset($_SESSION['delivery_pincode']) ? 'true' : 'false' ?>;
+        document.getElementById('pincodeInput')?.addEventListener('input', () => {
+          document.getElementById('pincodeInput').classList.remove('is-invalid');
+        });
       }
 
       // ========== ADD TO CART ==========
@@ -929,13 +1105,9 @@ require_once 'inc/db.php';
           e.preventDefault();
 
           if (!window.isPincodeVerified) {
-            Swal.fire({
-              icon: 'warning',
-              title: 'Check Delivery',
-              text: 'Please check delivery availability for your pincode first.',
-              confirmButtonColor: '#d1a94a'
-            });
-            document.getElementById('deliveryPincode').focus();
+            const pinModal = new bootstrap.Modal(document.getElementById('pincodeModal'));
+            window.pendingAction = 'addToCart';
+            pinModal.show();
             return;
           }
 
@@ -982,13 +1154,9 @@ require_once 'inc/db.php';
           e.stopPropagation(); // Stop event bubbling
 
           if (!window.isPincodeVerified) {
-            Swal.fire({
-              icon: 'warning',
-              title: 'Check Delivery',
-              text: 'Please check delivery availability for your pincode first.',
-              confirmButtonColor: '#d1a94a'
-            });
-            document.getElementById('deliveryPincode').focus();
+            const pinModal = new bootstrap.Modal(document.getElementById('pincodeModal'));
+            window.pendingAction = 'buyNow';
+            pinModal.show();
             return;
           }
 
@@ -1729,7 +1897,7 @@ require_once 'inc/db.php';
 
       // ========== INITIALIZE EVERYTHING ==========
       function init() {
-        initPincodeCheck();
+        initPincodeModal();
         initPriceCalculation();
         initAddToCart();
         initBuyNow();
@@ -1740,6 +1908,16 @@ require_once 'inc/db.php';
         initFlatpickr();
         initWishlist();
         initModalCleanup();
+
+        // Autocapitalize first letter of all text fields in modals
+        document.querySelectorAll('.modal input[type="text"]:not([name="receiver_phone"]):not([name="delivery_date"]):not([name="area_code"])').forEach(input => {
+          input.addEventListener('input', function () {
+            if (this.value.length > 0) {
+              this.value = this.value.charAt(0).toUpperCase() + this.value.slice(1);
+            }
+          });
+        });
+
         console.log('✅ All components initialized successfully!');
       }
 

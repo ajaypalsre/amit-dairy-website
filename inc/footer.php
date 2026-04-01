@@ -15,15 +15,15 @@
           </p>
         </div>
         <div class="social-links d-flex justify-content-center mt-3 gap-3">
-          <a href="<?= htmlspecialchars($contact['twitter'] ?? '') ?>" class="social-link twitter">
+          <a href="<?= htmlspecialchars($contact['twitter'] ?? '') ?>" target="_blank" class="social-link twitter">
             <i class="bi bi-twitter-x"></i>
           </a>
 
-          <a href="<?= htmlspecialchars($contact['facebook']) ?>" class="social-link facebook">
+          <a href="<?= htmlspecialchars($contact['facebook']) ?>" target="_blank" class="social-link facebook">
             <i class="bi bi-facebook"></i>
           </a>
 
-          <a href="<?= htmlspecialchars($contact['instagram']) ?>" class="social-link instagram">
+          <a href="<?= htmlspecialchars($contact['instagram']) ?>" target="_blank" class="social-link instagram">
             <i class="bi bi-instagram"></i>
           </a>
         </div>
@@ -136,12 +136,19 @@
       const email = emailInput.value.trim();
       emailInput.value = email;
 
-      // Email validation
-      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+      // Industry-standard email validation regex
+      const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
-      if (email === '' || !emailPattern.test(email)) {
+      if (email === '') {
         errorMsg.style.display = 'block';
-        errorMsg.innerText = 'Please enter a valid email address (e.g., name@example.com)';
+        errorMsg.innerText = 'Please enter your email address';
+        emailInput.focus();
+        return;
+      }
+
+      if (!emailPattern.test(email)) {
+        errorMsg.style.display = 'block';
+        errorMsg.innerText = 'Please enter a valid email (e.g., name@gmail.com)';
         emailInput.focus();
         return;
       }
@@ -195,6 +202,11 @@
           messageDiv.className = 'alert alert-danger mt-3';
           messageDiv.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2"></i>Network error. Please try again.';
         });
+    });
+    // Add input event to clear error message
+    document.getElementById('newsletter-email').addEventListener('input', function() {
+      document.getElementById('emailError').style.display = 'none';
+      document.getElementById('newsletter-message').style.display = 'none';
     });
   </script>
 

@@ -276,6 +276,8 @@ if (!isset($_SESSION['admin_id'])) {
                                                         id="productImageInput" accept="image/*" required>
                                                 </div>
 
+
+
                                                 <div class="col-lg-12">
                                                     <div class="text-end">
                                                         <button type="submit" class="btn btn-primary">Add
@@ -581,6 +583,8 @@ if (!isset($_SESSION['admin_id'])) {
                                             <small class="d-block">Leave blank to keep the current image.</small>
                                         </div>
 
+
+
                                     </div>
                                     <div class="modal-footer">
                                         <button type="submit" class="btn btn-primary">Update Product</button>
@@ -644,6 +648,8 @@ if (!isset($_SESSION['admin_id'])) {
                 document.getElementById('edit-product-description').value = description;
                 document.getElementById('edit-product_image').value = image;
                 document.getElementById('preview-product-image').src = image;
+
+
 
                 // Match category dropdown by title
                 const categorySelect = document.getElementById('edit-product-category');

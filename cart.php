@@ -3,6 +3,18 @@ session_start();
 require_once 'inc/db.php';
 require_once 'inc/config.php';
 
+/* Banner image */
+$cartBannerImage = '';
+try {
+  $stmt = $conn->prepare("SELECT image FROM banners WHERE page_name = ?");
+  $stmt->execute(['cart']);
+  $row = $stmt->fetch(PDO::FETCH_ASSOC);
+  if ($row && !empty($row['image']) && file_exists("admin/" . $row['image'])) {
+    $cartBannerImage = "admin/" . $row['image'];
+  }
+} catch (PDOException $e) {
+}
+
 // Handle payment success redirect
 if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
   $order_code = $_GET['order_code'] ?? '';
@@ -80,6 +92,63 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
   <style>
+    /* CART HERO */
+    .cart-hero {
+      background: linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.45)),
+        url('<?= $cartBannerImage ?: "assets/img/contact-banner.png" ?>') center/cover no-repeat;
+      padding: 42px 0 80px;
+      color: #fff;
+    }
+
+    .cart-hero .glass {
+      backdrop-filter: blur(12px);
+      border-radius: 22px;
+      padding: 36px 40px;
+      max-width: 700px;
+      margin: auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,.3);
+      text-align: center;
+    }
+
+    .cart-hero .glass h1 {
+      font-weight: 800;
+      font-size: 2.4rem;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .cart-hero .glass p {
+      color: rgba(255,255,255,.85);
+      font-size: 1.05rem;
+      margin: 0;
+    }
+
+    .cart-hero .glass .breadcrumb {
+      justify-content: center;
+      background: transparent;
+      margin: 12px 0 0;
+      padding: 0;
+    }
+
+    .cart-hero .glass .breadcrumb-item a {
+      color: #ffe066;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .cart-hero .glass .breadcrumb-item.active {
+      color: rgba(255,255,255,.75);
+    }
+
+    .cart-hero .glass .breadcrumb-item + .breadcrumb-item::before {
+      color: rgba(255,255,255,.5);
+    }
+
+    @media(max-width:576px) {
+      .cart-hero { padding: 80px 0 60px; }
+      .cart-hero .glass h1 { font-size: 1.8rem; }
+    }
+
     .cart-container {
       max-width: 1200px;
       margin: 20px auto;
@@ -92,7 +161,7 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
       gap: 15px;
       font-weight: 600;
       padding: 15px;
-      background-color: #f8f9fa;
+      background-color: #d1a94a;
       border-radius: 8px;
       margin-bottom: 20px;
       justify-items: center;
@@ -233,6 +302,14 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
       border-radius: 6px;
       padding: 8px;
       font-weight: 500;
+      /* Remove numeric spinners */
+      -moz-appearance: textfield !important;
+    }
+
+    .qty-input::-webkit-outer-spin-button,
+    .qty-input::-webkit-inner-spin-button {
+      -webkit-appearance: none !important;
+      margin: 0 !important;
     }
 
     .item-subtotal {
@@ -453,7 +530,8 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
     .form-control:focus {
       background-color: white;
       border-color: #d1a94a;
-      box-shadow: 0 0 0 0.2rem rgba(209, 169, 74, 0.25);
+      box-shadow: 0 0 0 4px rgba(209, 169, 74, 0.15); /* Slightly softer box shadow */
+      outline: none;
     }
 
     .btn-save {
@@ -588,15 +666,21 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
   <?php include('inc/header.php'); ?>
 
   <main class="main">
-    <div class="container form-container">
-      <div class="form-title">Shopping Cart</div>
-      <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-          <li class="breadcrumb-item"><a href="index">Home</a></li>
-          <li class="breadcrumb-item active" aria-current="page">Cart</li>
-        </ol>
-      </nav>
-    </div>
+    <!-- HERO -->
+    <section class="cart-hero">
+      <div class="container">
+        <div class="glass">
+          <h1>🛒 Shopping Cart</h1>
+          <p>Review your items and proceed to checkout</p>
+          <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+              <li class="breadcrumb-item"><a href="index">Home</a></li>
+              <li class="breadcrumb-item active" aria-current="page">Cart</li>
+            </ol>
+          </nav>
+        </div>
+      </div>
+    </section>
 
     <?php
     $cartItems = $_SESSION['cart'] ?? [];
@@ -725,7 +809,7 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
                   <?= nl2br(htmlspecialchars($item['custom_text'])) ?>
                 </div>
               <?php else: ?>
-                <div class="text-muted">—</div>
+               <div class="text-muted text-center">—</div>
               <?php endif; ?>
             </div>
 
@@ -734,7 +818,7 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
               <button type="button" class="qty-btn decrease-qty" data-cart-key="<?= htmlspecialchars($cartKey) ?>" <?= $qty <= $minOrder ? 'disabled' : '' ?>>−</button>
               <input type="number" class="qty-input" data-cart-key="<?= htmlspecialchars($cartKey) ?>"
                 data-min="<?= $minOrder ?>" data-max="<?= $maxOrder ?>" value="<?= $qty ?>" min="<?= $minOrder ?>"
-                max="<?= $maxOrder ?>">
+                max="<?= $maxOrder ?>" readonly>
               <button type="button" class="qty-btn increase-qty" data-cart-key="<?= htmlspecialchars($cartKey) ?>" <?= $qty >= $maxOrder ? 'disabled' : '' ?>>+</button>
             </div>
 
@@ -841,7 +925,7 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
           <i class="bi bi-cart-x"></i>
           <h4>Your cart is empty</h4>
           <p>Add some delicious products to your cart to get started!</p>
-          <a href="index" class="btn btn-warning">Continue Shopping</a>
+          <a href="index#featured-categories" class="btn btn-warning">Continue Shopping</a>
         </div>
       <?php endif; ?>
     </div>
@@ -861,8 +945,8 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
     <!-- Checkout Modal -->
     <div class="modal fade" id="checkoutModal" tabindex="-1" aria-labelledby="checkoutModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-        <form id="placeOrderForm" method="post" class="modal-content border-0 shadow rounded-4 p-4 bg-white">
-          <div class="modal-body p-0">
+        <form id="placeOrderForm" method="post" class="modal-content border-0 shadow rounded-4 bg-white">
+          <div class="modal-body p-4">
             <div class="mb-4">
               <div class="d-flex align-items-start">
                 <div class="me-2"><i class="bi bi-geo-alt-fill text-warning fs-4"></i></div>
@@ -875,18 +959,18 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
 
             <!-- Address Fields -->
             <div class="mb-3">
-              <input type="text" class="form-control border-0 rounded-3" name="address_details"
-                placeholder="Add Detailed Address" required>
+              <input type="text" class="form-control rounded-3" name="address_details"
+                placeholder="e.g. Landmark, Near City Mall" required autocapitalize="words">
             </div>
 
             <div class="mb-3">
               <label class="form-label small">House / Flat / Block No.</label>
-              <input type="text" class="form-control border-0 rounded-3" name="house_block" required>
+              <input type="text" class="form-control rounded-3" name="house_block" placeholder="e.g. Flat 101, B-Block" required autocapitalize="words">
             </div>
 
             <div class="mb-3">
               <label class="form-label small">Apartment / Road / Area</label>
-              <input type="text" class="form-control border-0 rounded-3" name="area_road" required>
+              <input type="text" class="form-control rounded-3" name="area_road" placeholder="e.g. Sector 15, MG Road" required autocapitalize="words">
             </div>
 
             <!-- Save As Buttons -->
@@ -906,13 +990,13 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
             <!-- Delivery Date & Time -->
             <div class="mb-3">
               <label class="form-label small">Delivery Date</label>
-              <input type="text" class="form-control border-0 rounded-3" name="delivery_date" id="delivery_date"
-                required placeholder="Select a date">
+              <input type="text" class="form-control rounded-3" name="delivery_date" id="delivery_date"
+                required placeholder="Select a delivery date">
             </div>
 
             <div class="mb-4">
               <label class="form-label small">Delivery Time</label>
-              <select class="form-control border-0 rounded-3" name="delivery_time" id="delivery_time" required>
+              <select class="form-control rounded-3" name="delivery_time" id="delivery_time" required>
                 <option value="">Select Delivery Time</option>
                 <?php foreach ($timeSlots as $time): ?>
                   <?php
@@ -931,15 +1015,15 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
             <!-- Receiver Info -->
             <div class="mb-3">
               <label class="form-label small">Receiver's Name</label>
-              <input type="text" class="form-control border-0 rounded-3" name="receiver_name"
-                value="<?= htmlspecialchars($receiver_name) ?>" required>
+              <input type="text" class="form-control rounded-3" name="receiver_name"
+                value="<?= htmlspecialchars($receiver_name) ?>" placeholder="Enter receiver's full name" required autocapitalize="words">
             </div>
 
             <div class="mb-4">
               <label class="form-label small">Receiver's Phone Number</label>
-              <input type="text" class="form-control border-0 rounded-3" name="receiver_phone"
+              <input type="text" class="form-control rounded-3" name="receiver_phone"
                 value="<?= htmlspecialchars($receiver_phone) ?>" required maxlength="10" pattern="[6-9][0-9]{9}"
-                placeholder="Enter 10 digit mobile number" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
+                placeholder="Enter 10-digit mobile number" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
               <small class="text-muted">Enter valid 10-digit Indian mobile number</small>
             </div>
 
@@ -1060,6 +1144,15 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
 
     <script>
       document.addEventListener('DOMContentLoaded', function () {
+        // Autocapitalize first letter of all text fields in checkout form
+        document.querySelectorAll('#placeOrderForm input[type="text"]:not([name="receiver_phone"]):not([name="delivery_date"])').forEach(input => {
+          input.addEventListener('input', function () {
+            if (this.value.length > 0) {
+              this.value = this.value.charAt(0).toUpperCase() + this.value.slice(1);
+            }
+          });
+        });
+
         // Initialize date picker
         const blockedDates = <?= $blockedDates ?>;
         const today = new Date();

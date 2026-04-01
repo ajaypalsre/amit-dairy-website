@@ -325,7 +325,7 @@ require_once __DIR__ . '/inc/config.php';
         border: 2px solid #ffe066;
         box-shadow: 0 4px 18px rgba(214, 182, 105, 0.10);
         transition: border-color 0.2s, box-shadow 0.2s;
-        min-width: 260px;
+        min-width: 514px;
       }
 
       .product-filter-bar input[type="text"]:focus {
@@ -521,71 +521,19 @@ require_once __DIR__ . '/inc/config.php';
 
       }
 
-
-
-      /* ✅ Pincode Check Styles */
-      .pincode-check-container {
-        background: #fdfaf0;
-        border: 1px solid #d1a94a66;
-        border-radius: 12px;
-        padding: 15px;
-        margin-bottom: 25px;
-        max-width: 500px;
-        margin-left: auto;
-        margin-right: auto;
+      /* Hide numeric spin buttons/arrows */
+      input[type=number]::-webkit-inner-spin-button,
+      input[type=number]::-webkit-outer-spin-button {
+        -webkit-appearance: none !important;
+        margin: 0 !important;
       }
 
-      .pincode-input-group {
-        display: flex;
-        gap: 10px;
-        margin-bottom: 8px;
-      }
-
-      .pincode-input {
-        flex: 1;
-        border: 1px solid #d1a94a;
-        border-radius: 8px;
-        padding: 8px 12px;
-        font-size: 14px;
-        outline: none;
-      }
-
-      .pincode-input:focus {
-        box-shadow: 0 0 0 2px rgba(209, 169, 74, 0.2);
-      }
-
-      .btn-check-pincode {
-        background: #d1a94a;
-        color: white;
-        border: none;
-        border-radius: 8px;
-        padding: 8px 20px;
-        font-weight: 600;
-        transition: all 0.3s ease;
-      }
-
-      .btn-check-pincode:hover {
-        background: #b08a2a;
-      }
-
-      .pincode-status {
-        font-size: 13px;
-        margin-top: 5px;
-        display: none;
-      }
-
-      .pincode-status.success {
-        color: #198754;
-        display: block;
-      }
-
-      .pincode-status.error {
-        color: #dc3545;
-        display: block;
+      input[type=number] {
+        -moz-appearance: textfield !important;
       }
     </style>
 
-    <section class="product-list section py-5">
+    <section class="product-list section py-5" id="product-list">
       <div class="container">
         <!-- Section Heading and Description -->
         <div class="text-center mb-4">
@@ -595,7 +543,7 @@ require_once __DIR__ . '/inc/config.php';
         </div>
 
         <!-- Search & Filter -->
-        <div class="row mb-4 align-items-center">
+        <div class="row mb-4 align-items-center justify-content-center">
           <div class="col-lg-7">
             <div class="product-filter-bar refined-filter">
               <div class="refined-filter-inner">
@@ -612,26 +560,6 @@ require_once __DIR__ . '/inc/config.php';
 
               </div>
             </div>
-          </div>
-
-          <div class="col-lg-5">
-
-            <!-- ✅ Persistent Pincode Delivery Availability Check -->
-            <div class="pincode-check-container shadow-sm">
-              <label class="form-label fw-bold mb-2 small text-muted">Delivery Check</label>
-              <div class="pincode-input-group">
-                <input type="text" class="pincode-input" id="deliveryPincode" placeholder="Enter Pincode" maxlength="6"
-                  value="<?= $_SESSION['delivery_pincode'] ?? '' ?>">
-                <button type="button" class="btn-check-pincode" id="checkPincodeBtn">Check</button>
-              </div>
-              <div id="pincodeStatusMsg"
-                class="pincode-status <?= isset($_SESSION['delivery_pincode']) ? 'success' : '' ?>">
-                <?php if (isset($_SESSION['delivery_pincode'])): ?>
-                  <i class="bi bi-check-circle-fill me-1"></i>Delivery available to <?= $_SESSION['delivery_pincode'] ?>
-                <?php endif; ?>
-              </div>
-            </div>
-
           </div>
         </div>
 
@@ -698,7 +626,7 @@ require_once __DIR__ . '/inc/config.php';
                         <input type="number" class="qty-val mx-2" value="<?= $product['min_order'] ?>"
                           min="<?= $product['min_order'] ?>" max="<?= $product['max_order'] ?>"
                           style="width: 40px; border: none; text-align: center;" data-min="<?= $product['min_order'] ?>"
-                          data-max="<?= $product['max_order'] ?>">
+                          data-max="<?= $product['max_order'] ?>" readonly>
                         <button class="btn btn-sm p-0 border-0 plus-btn">+</button>
 
 
@@ -1275,57 +1203,6 @@ require_once __DIR__ . '/inc/config.php';
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      // ✅ Persistent Pincode Check Logic
-      const checkBtn = document.getElementById('checkPincodeBtn');
-      const deliveryPincodeInput = document.getElementById('deliveryPincode');
-      const statusMsg = document.getElementById('pincodeStatusMsg');
-
-      if (checkBtn && deliveryPincodeInput && statusMsg) {
-        checkBtn.addEventListener('click', function () {
-          const pincode = deliveryPincodeInput.value.trim();
-
-          if (!pincode || pincode.length !== 6 || isNaN(pincode)) {
-            statusMsg.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i>Invalid pincode';
-            statusMsg.className = 'pincode-status error';
-            return;
-          }
-
-          checkBtn.disabled = true;
-          checkBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
-
-          const formData = new FormData();
-          formData.append('pincode', pincode);
-
-          fetch('inc/verify_pincode', {
-            method: 'POST',
-            body: formData
-          })
-            .then(res => res.json())
-            .then(data => {
-              checkBtn.disabled = false;
-              checkBtn.innerHTML = 'Check';
-
-              if (data.status) {
-                statusMsg.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' + data.message;
-                statusMsg.className = 'pincode-status success';
-                window.isPincodeVerified = true;
-                window.verifiedPincode = pincode;
-
-                // If there was a pending modal open, we might want to hide it, but it's fine
-              } else {
-                statusMsg.innerHTML = '<i class="bi bi-x-circle-fill me-1"></i>' + data.message;
-                statusMsg.className = 'pincode-status error';
-                window.isPincodeVerified = false;
-              }
-            })
-            .catch(err => {
-              checkBtn.disabled = false;
-              checkBtn.innerHTML = 'Check';
-              console.error('Pincode check error:', err);
-            });
-        });
-      }
-
       const modalEl = document.getElementById('pincodeModal');
       const pincodeInput = document.getElementById('pincodeInput');
       const pincodeForm = document.getElementById('pincodeForm');

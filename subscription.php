@@ -417,7 +417,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscription_id'])) {
         .form-control:focus {
             background-color: #fff;
             border-color: #D6B669;
-            box-shadow: 0 0 0 0.2rem rgba(214, 182, 105, 0.25);
+            box-shadow: 0 0 0 4px rgba(214, 182, 105, 0.15); /* Softer box shadow to prevent clipping */
+            outline: none;
         }
 
         .btn-save {
@@ -627,10 +628,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscription_id'])) {
     <!-- Checkout Modal -->
     <div class="modal fade" id="checkoutModal" tabindex="-1" aria-labelledby="checkoutModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-            <form id="placeOrderForm" method="post" class="modal-content border-0 shadow rounded-4 p-4 bg-white">
+            <form id="placeOrderForm" method="post" class="modal-content border-0 shadow rounded-4 bg-white">
                 <input type="hidden" name="subscription_id" id="modal_subscription_id">
 
-                <div class="modal-body p-0">
+                <div class="modal-body p-4">
                     <div class="mb-4">
                         <div class="d-flex align-items-start">
                             <div class="me-2"><i class="bi bi-geo-alt-fill text-warning fs-4"></i></div>
@@ -650,17 +651,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscription_id'])) {
 
                     <div class="mb-3">
                         <input type="text" class="form-control" name="address_details"
-                            placeholder="Add Detailed Address to reach your Doorstep easily" required>
+                            placeholder="e.g. Landmark, Near City Mall" required>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label small">House / Flat / Block No.</label>
-                        <input type="text" class="form-control" name="house_block" required>
+                        <input type="text" class="form-control" name="house_block" placeholder="e.g. Flat 101, B-Block" required>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label small">Apartment / Road / Area</label>
-                        <input type="text" class="form-control" name="area_road" required>
+                        <input type="text" class="form-control" name="area_road" placeholder="e.g. Sector 15, MG Road" required>
                     </div>
 
                     <!-- Save As Buttons -->
@@ -681,7 +682,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscription_id'])) {
                     <div class="mb-3">
                         <label class="form-label small">Delivery Date</label>
                         <input type="text" class="form-control" name="delivery_date" id="delivery_date" required
-                            placeholder="Select a date">
+                            placeholder="Select a delivery date">
                     </div>
 
                     <div class="mb-4">
@@ -704,13 +705,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscription_id'])) {
                     <div class="mb-3">
                         <label class="form-label small">Receiver's Name</label>
                         <input type="text" class="form-control" name="receiver_name"
-                            value="<?= htmlspecialchars($receiver_name) ?>" required>
+                            value="<?= htmlspecialchars($receiver_name) ?>" placeholder="Enter receiver's full name" required>
                     </div>
 
                     <div class="mb-4">
                         <label class="form-label small">Receiver's Phone Number</label>
                         <input type="text" class="form-control" name="receiver_phone"
-                            value="<?= htmlspecialchars($receiver_phone) ?>" required>
+                            value="<?= htmlspecialchars($receiver_phone) ?>" placeholder="Enter 10-digit mobile number" required>
                     </div>
 
                     <!-- Submit Button -->

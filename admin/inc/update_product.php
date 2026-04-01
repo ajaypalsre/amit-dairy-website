@@ -22,7 +22,7 @@
     $max_order         = isset($_POST['max_order']) ? (int)$_POST['max_order'] : null;
     
     try {
-        // Get existing product image path
+        // Get existing product data
         $stmt = $conn->prepare("SELECT product_image FROM products WHERE id = ?");
         $stmt->execute([$id]);
         $existing = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -31,20 +31,19 @@
             die("Product not found.");
         }
     
-        $product_image = $existing['product_image']; // Default to existing image
+        $product_image = $existing['product_image'];
+        $upload_dir = 'uploads/products/';
+        $target_dir = "../" . $upload_dir;
+        $allowed_exts = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
     
-        // Handle new image upload
+        if (!is_dir($target_dir)) {
+            mkdir($target_dir, 0777, true);
+        }
+    
+        // Handle main image upload
         if (!empty($_FILES['product_image']['name'])) {
-            $upload_dir = 'uploads/products/';
-            $target_dir = "../" . $upload_dir;
-    
-            if (!is_dir($target_dir)) {
-                mkdir($target_dir, 0777, true);
-            }
-    
             $filename = basename($_FILES['product_image']['name']);
             $file_ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-            $allowed_exts = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
     
             if (!in_array($file_ext, $allowed_exts)) {
                 die("Invalid file type.");
@@ -57,7 +56,7 @@
                 die("Failed to upload image.");
             }
     
-            // Delete old image file
+            // Delete old main image
             $old_path = "../" . $product_image;
             if (file_exists($old_path) && is_file($old_path)) {
                 unlink($old_path);
@@ -65,6 +64,8 @@
     
             $product_image = $upload_dir . $new_filename;
         }
+    
+
     
         // Update the product record
         $update = $conn->prepare("

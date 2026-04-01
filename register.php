@@ -118,19 +118,19 @@ session_start();
   <?php include('inc/header.php'); ?>
   <?php
 
-  if (
-    $_SERVER['REQUEST_METHOD'] === 'POST'
-    && isset($_POST['fullname'], $_POST['phone'], $_POST['email'], $_POST['password'])
-  ) {
+if (
+$_SERVER['REQUEST_METHOD'] === 'POST'
+&& isset($_POST['fullname'], $_POST['phone'], $_POST['email'], $_POST['password'])
+) {
 
-    $fullname = trim($_POST['fullname']);
-    $email = trim($_POST['email']);
-    $phone = trim($_POST['phone']);
-    $password = trim($_POST['password']);
+  $fullname = trim($_POST['fullname']);
+  $email = trim($_POST['email']);
+  $phone = trim($_POST['phone']);
+  $password = trim($_POST['password']);
 
-    // ✅ EMAIL VALIDATION
-    if (!preg_match('/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/', $email)) {
-      echo "
+  // ✅ EMAIL VALIDATION
+  if (!preg_match('/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/', $email)) {
+    echo "
     <script>
       document.addEventListener('DOMContentLoaded', function() {
         Swal.fire({
@@ -141,21 +141,20 @@ session_start();
       });
     </script>
     ";
-      exit;
-    }
-
+  }
+  else {
 
     // ✅ PASSWORD HASH
     $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
     // 🔥 FIX: EMAIL OR PHONE already exists check
     $stmt = $conn->prepare("
-        SELECT id 
-        FROM users 
-        WHERE phone = :phone 
-        OR email = :email
-        LIMIT 1
-    ");
+          SELECT id 
+          FROM users 
+          WHERE phone = :phone 
+          OR email = :email
+          LIMIT 1
+      ");
     $stmt->bindParam(':phone', $phone);
     $stmt->bindParam(':email', $email);
     $stmt->execute();
@@ -164,22 +163,22 @@ session_start();
 
       // ❌ EMAIL ya PHONE already registered
       echo "
-        <script>
-          document.addEventListener('DOMContentLoaded', function() {
-            Swal.fire({
-              icon: 'error',
-              title: 'Account Already Exists',
-              text: 'This email or phone number is already registered. Please login instead.',
-              confirmButtonText: 'Create Account'
-            }).then(() => {
-              window.location.href = 'register';
+          <script>
+            document.addEventListener('DOMContentLoaded', function() {
+              Swal.fire({
+                icon: 'error',
+                title: 'Account Already Exists',
+                text: 'This email or phone number is already registered. Please login instead.',
+                confirmButtonText: 'Login'
+              }).then(() => {
+                window.location.href = 'login';
+              });
             });
-          });
-        </script>
-        ";
-      exit;
+          </script>
+          ";
 
-    } else {
+    }
+    else {
 
       // ✅ OTP GENERATE
       $otp = rand(100000, 999999);
@@ -192,23 +191,24 @@ session_start();
       $_SESSION['password'] = $hashedPassword;
 
       echo "
-        <script>
-          document.addEventListener('DOMContentLoaded', function() {
-            Swal.fire({
-              icon: 'success',
-              title: 'OTP Sent!',
-              text: 'OTP sent to $phone (demo: $otp)',
-              confirmButtonText: 'OK'
-            }).then(() => {
-              let otpModal = new bootstrap.Modal(document.getElementById('otpModal'));
-              otpModal.show();
+          <script>
+            document.addEventListener('DOMContentLoaded', function() {
+              Swal.fire({
+                icon: 'success',
+                title: 'OTP Sent!',
+                text: 'OTP sent to $phone (demo: $otp)',
+                confirmButtonText: 'OK'
+              }).then(() => {
+                let otpModal = new bootstrap.Modal(document.getElementById('otpModal'));
+                otpModal.show();
+              });
             });
-          });
-        </script>
-        ";
+          </script>
+          ";
     }
   }
-  ?>
+}
+?>
 
 
 
@@ -222,12 +222,12 @@ session_start();
       <div class="form-title">Create Account</div>
       <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
-          <li class="breadcrumb-item"><a href="#">Home</a></li>
+          <li class="breadcrumb-item"><a href="index">Home</a></li>
           <li class="breadcrumb-item active" aria-current="page">Create Account</li>
         </ol>
       </nav>
 
-      <form method="POST">
+      <form method="POST" onsubmit="return validateForm()">
         <!-- Full Name -->
         <div class="mb-3">
           <label class="form-label">Full Name</label>
@@ -300,26 +300,16 @@ session_start();
 
 
         </div>
-        <script>
-          document.getElementById("phone").addEventListener("input", function () {
-            this.value = this.value.replace(/\D/g, '').slice(0, 10);
-
-            // first digit 6–9 hona chahiye
-            if (this.value.length === 1 && !/[6-9]/.test(this.value)) {
-              this.value = '';
-            }
-          });
-        </script>
 
 
         <!-- Password -->
         <div class="mb-3 position-relative">
           <label class="form-label">Password</label>
-          <input type="password" name="password" id="password" class="form-control" minlength="6" maxlength="8" required
+          <input type="password" name="password" id="password" class="form-control" minlength="6" maxlength="20" required
             placeholder="Enter Password">
 
           <i class="bi bi-eye-slash" id="togglePassword"
-            style="position:absolute; right:15px; top:42px; cursor:pointer;"></i>
+            style="position:absolute; right:15px; top:48px; cursor:pointer;"></i>
         </div>
 
         <div class="form-check mb-4">
@@ -335,36 +325,18 @@ session_start();
             window.location.href = 'login';
           }
         </script>
-        <script>
-          document.getElementById("phone").addEventListener("input", function () {
-            this.value = this.value.replace(/\D/g, '').slice(0, 10); // Remove non-digits and limit to 10
-          });
-        </script>
-
-
-
-
-
-
-
-
 
 
         <script>
-          // Phone validation (Indian numbers only)
+          // Phone validation (Numbers only, max 10 digits)
           document.getElementById("phone").addEventListener("input", function () {
             this.value = this.value.replace(/\D/g, '').slice(0, 10);
-
-            // Remove leading 0
-            if (this.value.startsWith("0")) {
-              this.value = "";
-            }
           });
 
           // Final form validation
           function validateForm() {
             const phone = document.getElementById("phone").value;
-            // const email = document.getElementById("email").value;
+            const email = document.getElementById("email").value;
 
             const phoneRegex = /^[6-9]\d{9}$/;
             const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -374,10 +346,10 @@ session_start();
               return false;
             }
 
-            // if (!emailRegex.test(email)) {
-            //   Swal.fire("Invalid Email", "Enter a valid email without spaces", "error");
-            //   return false;
-            // }
+            if (!emailRegex.test(email)) {
+              Swal.fire("Invalid Email", "Enter a valid email without spaces", "error");
+              return false;
+            }
 
             return true;
           }

@@ -79,32 +79,36 @@ include("inc/header.php");
         margin-top: auto;
     }
 
-   .empty-box {
-    text-align: center;
-    margin-top: 20px;        /* 40px se kam kar diya */
-    padding: 20px 20px;      /* 40px se kam kar diya */
-    background: #fff;
-    border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-}
+    .empty-box {
+        text-align: center;
+        margin-top: 20px;
+        /* 40px se kam kar diya */
+        padding: 20px 20px;
+        /* 40px se kam kar diya */
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
 
-.empty-box img {
-    width: 205px;            /* thoda chhota kiya */
-    margin-bottom: 10px;
-}
+    .empty-box img {
+        width: 205px;
+        /* thoda chhota kiya */
+        margin-bottom: 10px;
+    }
 
-.empty-box h4 {
-    margin-top: 10px;
-    margin-bottom: 5px;
-}
+    .empty-box h4 {
+        margin-top: 10px;
+        margin-bottom: 5px;
+    }
 
-.empty-box p {
-    margin-bottom: 10px;      /* paragraph ki space kam */
-}
+    .empty-box p {
+        margin-bottom: 10px;
+        /* paragraph ki space kam */
+    }
 
-.empty-box .btn {
-    margin-top: 5px !important;
-}
+    .empty-box .btn {
+        margin-top: 5px !important;
+    }
 </style>
 
 <div class="container my-1 wishlist-section">
@@ -118,7 +122,7 @@ include("inc/header.php");
                     <img src="storage/img/empty.jpg" alt="Empty Wishlist">
                     <h4 class="-mt-10">Your wishlist is empty</h4>
                     <p class="text-muted">Looks like you haven't added anything yet.</p>
-                    <a href="amit_dairy/index.php" class="btn btn-primary mt-1">Browse Products</a>
+                    <a href="index#featured-categories" class="btn btn-primary mt-1">Browse Products</a>
                 </div>
             </div>
         <?php else: ?>
@@ -152,7 +156,7 @@ include("inc/header.php");
                 </div>
             <?php endforeach; ?>
 
-         
+
 
         <?php endif; ?>
 
