@@ -443,7 +443,7 @@ $profileImage = $user['profile_image'] ?? '';
           </div>
           <div class="modal-body p-4">
             <p class="text-center mb-3 text-muted">Please verify your pincode to reorder items.</p>
-            <input type="text" class="form-control form-control-lg text-center fw-semibold border-primary" id="pincodeInput" maxlength="6" pattern="\d{6}" required>
+            <input type="text" class="form-control form-control-lg text-start fw-semibold border-primary" id="pincodeInput" maxlength="6" pattern="\d{6}" required>
           </div>
           <div class="modal-footer border-0">
             <button type="submit" class="btn w-100 btn-lg rounded-pill" style="background-color: #D6B669;">Verify & Continue</button>

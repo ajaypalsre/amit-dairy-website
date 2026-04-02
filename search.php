@@ -122,14 +122,87 @@ if (!empty($_SESSION['user_id'])) {
       font-size: 16px;
       width: 100%;
       margin-left: 10px;
+      text-align: left; /* ensure caret and placeholder start from left */
     }
 
     .icons {
       display: flex;
-      gap: 20px;
+      gap: 12px; /* reduced gap between icons */
       font-size: 22px;
       color: #111;
       margin-top: 10px;
+      margin-right: 20px; /* push icons a bit left so tooltips aren't clipped by scrollbar */
+    }
+
+    /* Header-like icon tooltips (copied from inc/header.php) */
+    .ad-icons {
+      display: flex;
+      gap: 18px;
+    }
+
+    .ad-icon {
+      position: relative;
+      font-size: 20px;
+      color: #333;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+    }
+
+    /* Tooltip text */
+    .ad-icon::after {
+      content: attr(data-title);
+      position: absolute;
+      bottom: -35px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #000;
+      color: #fff;
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 4px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    /* Tooltip arrow */
+    .ad-icon::before {
+      content: "";
+      position: absolute;
+      bottom: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-bottom-color: #000;
+      opacity: 0;
+      transition: all 0.25s ease;
+    }
+
+    /* Hover effect */
+    .ad-icon:hover::after,
+    .ad-icon:hover::before {
+      opacity: 1;
+    }
+
+    .ad-icon:hover {
+      color: #0d6efd;
+    }
+
+    .ad-badge {
+      position: absolute;
+      top: -5px;
+      right: -6px;
+      background: red;
+      color: #fff;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 50px;
     }
 
     .products {
@@ -144,44 +217,46 @@ if (!empty($_SESSION['user_id'])) {
       flex: 1 1 200px;
       max-width: 240px;
       text-align: center;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border-radius: 15px;
+      padding: 10px;
+      background: #fffdf5; /* Match theme color */
+      border: 1px solid #ffe066;
+    }
+
+    .category-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 25px rgba(214, 182, 105, 0.15);
     }
 
     .category-card img {
       width: 100%;
-      border-radius: 20px;
+      border-radius: 10px;
       object-fit: cover;
-      height: 140px;
+      height: 200px; /* Standardized height */
     }
 
     .product-name {
-      margin-top: 16px;
-      font-size: 18px;
-      font-weight: 600;
+      margin-top: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #7a5a10;
+      min-height: 42px; /* Consistency with multiline names */
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
-    /* Responsive */
+    /* Responsive adjustments */
     @media screen and (max-width: 768px) {
-      .header {
-        flex-direction: column;
-        align-items: flex-start;
-        padding: 20px;
-      }
-
-      .search-container {
-        margin: 10px 0;
-        width: 100%;
-      }
-
-      .icons {
-        width: 100%;
-        justify-content: flex-end;
-
-      }
-
       .category-card {
         flex: 1 1 45%;
         max-width: 45%;
-        margin-top: 40px;
+        margin-top: 20px;
+      }
+      .category-card img {
+        height: 160px;
       }
     }
 
@@ -264,7 +339,7 @@ if (!empty($_SESSION['user_id'])) {
       <form method="GET" action="" class="search-container">
         <div class="search-box">
           <span style="font-size: 26px;">🔍</span>
-          <input type="text" name="search" placeholder="Search Sweets by name"
+          <input type="text" id="searchInput" name="search" placeholder="Search Sweets by name"
             value="<?= htmlspecialchars($searchTerm) ?>">
         </div>
       </form>
@@ -274,17 +349,14 @@ if (!empty($_SESSION['user_id'])) {
 
     <div class="icons d-flex header-icons align-items-end order-3 order-xl-2 ms-3">
 
-
-      <div class="position-relative me-3">
-        <a href="cart" class="text-dark">
-          <i class="bi bi-cart-fill fs-3"></i>
-          <?php if ($cartCount > 0): ?>
-            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-              <?= $cartCount ?>
-            </span>
-          <?php endif; ?>
-        </a>
-      </div>
+      <a class="ad-icon" href="cart" data-title="Cart">
+        <i class="bi bi-cart"></i>
+        <?php if ($cartCount > 0): ?>
+          <span class="ad-badge">
+            <?= $cartCount ?>
+          </span>
+        <?php endif; ?>
+      </a>
 
       <?php if (!empty($_SESSION['user_id'])): ?>
         <a class="ad-icon profile-icon" href="user-dashboard" data-title="My Account">
@@ -297,7 +369,9 @@ if (!empty($_SESSION['user_id'])) {
 
         </a>
       <?php else: ?>
-        <a href="register"><i class="bi bi-box-arrow-in-right fs-5" style="color: #000"></i></a>
+        <a class="ad-icon" href="register" data-title="Login / Register">
+          <i class="bi bi-box-arrow-in-right"></i>
+        </a>
       <?php endif; ?>
     </div>
   </header>
@@ -322,9 +396,62 @@ if (!empty($_SESSION['user_id'])) {
     <?php endif; ?>
   </section>
 
+  <script>
+    // AJAX live search: debounced fetch to api/search.php and update product grid
+    (function () {
+      const input = document.getElementById('searchInput');
+      const productsContainer = document.querySelector('.products');
+      const noResultHtml = '<div class="text-center" style="width:100%;"><h5 class="text-danger mt-5">No product found</h5></div>';
+      const baseUrl = '<?= rtrim($base_url, "\/") ?>';
 
+      function renderProducts(items) {
+        if (!items || items.length === 0) {
+          productsContainer.innerHTML = noResultHtml;
+          return;
+        }
 
+        const html = items.map(p => {
+          const img = p.product_image ? (baseUrl + '/storage/' + p.product_image) : (baseUrl + '/assets/img/no-image.png');
+          const name = (p.name || p.slug || '').replace(/</g, '&lt;');
+          return `
+            <div class="category-card">
+              <a style="text-decoration: none; color: #000;" href="product-details.php?product_id=${p.id}">
+                <img src="${img}" alt="${name}">
+                <div class="product-name">${name}</div>
+              </a>
+            </div>
+          `;
+        }).join('');
 
+        productsContainer.innerHTML = html;
+      }
+
+      if (!input || !productsContainer) return;
+
+      let timer = null;
+      input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          const q = input.value.trim();
+          const url = 'api/search.php?search=' + encodeURIComponent(q);
+
+          fetch(url, { method: 'GET', headers: { 'Accept': 'application/json' } })
+            .then(res => res.json())
+            .then(data => {
+              if (data && data.status !== false && Array.isArray(data.data)) {
+                renderProducts(data.data);
+              } else {
+                productsContainer.innerHTML = noResultHtml;
+              }
+            }).catch(err => {
+              console.error('Search error', err);
+              productsContainer.innerHTML = noResultHtml;
+            });
+
+        }, 300);
+      });
+    })();
+  </script>
 
 </body>
 

@@ -421,6 +421,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscription_id'])) {
             outline: none;
         }
 
+        /* Checkout modal placeholder color for inputs */
+        #checkoutModal .form-control::placeholder,
+        #checkoutModal input::placeholder,
+        #checkoutModal textarea::placeholder {
+            color: #abb3bc !important;
+            opacity: 1 !important;
+        }
+        #checkoutModal .form-control:-ms-input-placeholder { color: #abb3bc !important; }
+        #checkoutModal .form-control::-ms-input-placeholder { color: #abb3bc !important; }
+
+        /* Show placeholder color when select is empty (invalid), keep dropdown options normal */
+        #checkoutModal select.form-control {
+            color: #333 !important;
+        }
+        #checkoutModal select.form-control:invalid {
+            color: #abb3bc !important;
+        }
+        #checkoutModal select.form-control option {
+            color: #333 !important;
+        }
+
         .btn-save {
             border: 1px solid #D6B669;
             background-color: transparent;
@@ -681,24 +702,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['subscription_id'])) {
                     <!-- Calendar -->
                     <div class="mb-3">
                         <label class="form-label small">Delivery Date</label>
-                        <input type="text" class="form-control" name="delivery_date" id="delivery_date" required
-                            placeholder="Select a delivery date">
+                        <div class="position-relative">
+                            <input type="text" class="form-control" name="delivery_date" id="delivery_date" required
+                                placeholder="Select a delivery date">
+                            <i class="bi bi-chevron-down position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none; color: #6b4f10;"></i>
+                        </div>
                     </div>
 
                     <div class="mb-4">
                         <label class="form-label small">Delivery Time</label>
-                        <select class="form-control" name="delivery_time" id="delivery_time" required>
-                            <option value="">Select Delivery Time</option>
-                            <?php foreach ($timeSlots as $time): ?>
-                                <?php
-                                $startFormatted = date("g:i A", strtotime($time['start_time']));
-                                $endFormatted = date("g:i A", strtotime($time['end_time']));
-                                $label = "$startFormatted - $endFormatted";
-                                $value = $time['start_time'] . '-' . $time['end_time'];
-                                ?>
-                                <option value="<?= htmlspecialchars($value) ?>"><?= $label ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                        <div class="position-relative">
+                            <select class="form-control" name="delivery_time" id="delivery_time" required>
+                                <option value="">Select Delivery Time</option>
+                                <?php foreach ($timeSlots as $time): ?>
+                                    <?php
+                                    $startFormatted = date("g:i A", strtotime($time['start_time']));
+                                    $endFormatted = date("g:i A", strtotime($time['end_time']));
+                                    $label = "$startFormatted - $endFormatted";
+                                    $value = $time['start_time'] . '-' . $time['end_time'];
+                                    ?>
+                                    <option value="<?= htmlspecialchars($value) ?>"><?= $label ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <i class="bi bi-chevron-down position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none; color: #6b4f10;"></i>
+                        </div>
                     </div>
 
                     <!-- Receiver Info -->

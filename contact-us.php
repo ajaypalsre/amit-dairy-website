@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   // Backend validation
   if (!preg_match("/^[A-Za-z ]+$/", $name)) {
     $error = "Invalid name format.";
-  } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+  } elseif (!preg_match('/^(?!.*\.\.)[A-Za-z0-9_%+\-](?:[A-Za-z0-9._%+\-]*[A-Za-z0-9_%+\-])?@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/', $email)) {
     $error = "Invalid email format.";
   } elseif (!preg_match("/^[6-9][0-9]{9}$/", $phone)) {
     $error = "Invalid phone number.";
@@ -381,7 +381,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       const desc = document.querySelector('textarea[name="description"]').value.trim();
 
       const nameRegex = /^[A-Za-z ]+$/;
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      // Strict client-side email validation matching server rules
+      const emailPattern = /^(?!.*\.\.)[A-Za-z0-9_%+\-](?:[A-Za-z0-9._%+\-]*[A-Za-z0-9_%+\-])?@(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
       const phoneRegex = /^[6-9]\d{9}$/;
 
       if (!nameRegex.test(name)) {
@@ -389,8 +390,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         valid = false;
       }
 
-      if (!emailRegex.test(email)) {
-        document.getElementById('emailErr').innerText = "Please enter a valid email address.";
+      if (email === '') {
+        document.getElementById('emailErr').innerText = 'Please enter your email address';
+        valid = false;
+      } else if (!emailPattern.test(email)) {
+        document.getElementById('emailErr').innerText = 'Please enter a valid email (e.g., name@gmail.com)';
         valid = false;
       }
 
@@ -422,11 +426,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       const phone = document.getElementById("phone").value.trim();
 
       const nameRegex = /^[A-Za-z ]+$/;
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
       const phoneRegex = /^[6-9]\d{9}$/;
 
       if (!nameRegex.test(name)) { alert("Name should contain only letters."); return false; }
-      if (!emailRegex.test(email)) { alert("Please enter a valid email address."); return false; }
+      if (email === '') { alert('Please enter your email address.'); return false; }
+      if (!emailPattern.test(email)) { alert('Please enter a valid email (e.g., name@gmail.com).'); return false; }
       if (!phoneRegex.test(phone)) { alert("Please enter a valid 10-digit Indian phone number."); return false; }
 
       return true;

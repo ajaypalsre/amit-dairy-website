@@ -32,7 +32,7 @@ require_once __DIR__ . '/inc/config.php';
   <link href="assets/vendor/swiper/swiper-bundle.min.css" rel="stylesheet">
 
   <!-- Main CSS File -->
-  <link href="assets/css/main.css" rel="stylesheet">
+  <link href="assets/css/main.css?v=1.1" rel="stylesheet">
   <!-- SweetAlert2 CSS -->
   <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet" />
 
@@ -368,19 +368,38 @@ require_once __DIR__ . '/inc/config.php';
       }
 
       .product-card .product-img {
-        height: auto;
+        height: 220px;
+        /* Fixed height for consistency */
         object-fit: cover;
-        border-radius: 10px;
+        border-radius: 20px 20px 0 0;
+        /* Match card radius for top corners */
         border-bottom: 3px solid #ffe066;
         background: #fffbe6;
         width: 100%;
+        transition: transform 0.3s ease;
       }
 
-      .product-card .fw-semibold {
+      .product-card:hover .product-img {
+        transform: scale(1.05);
+      }
+
+      .product-card h6 {
         color: #b08a2a;
         font-weight: 700;
         font-size: 1.1rem;
         letter-spacing: 0.5px;
+        min-height: 2.8rem;
+        /* Space for 2 lines of text */
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-bottom: 8px;
+      }
+
+      .product-card .price-tag {
+        font-size: 0.9rem;
+        white-space: nowrap;
       }
 
       .product-card .btn-cart {
@@ -389,14 +408,28 @@ require_once __DIR__ . '/inc/config.php';
         font-weight: 600;
         border: none;
         border-radius: 12px;
-        padding: 0.6rem 1.5rem;
+        padding: 0.6rem 1.2rem;
         box-shadow: 0 2px 8px rgba(214, 182, 105, 0.13);
-        transition: background 0.2s, color 0.2s;
+        transition: all 0.3s ease;
+        white-space: nowrap;
       }
 
       .product-card .btn-cart:hover {
         background: linear-gradient(90deg, #d4b160 0%, #ffe066 100%);
         color: #fff;
+        transform: translateY(-2px);
+      }
+
+      /* 📱 Mobile adjustments for card uniformity */
+      @media (max-width: 768px) {
+        .product-card .product-img {
+          height: 180px;
+        }
+
+        .product-card h6 {
+          font-size: 1rem;
+          min-height: 2.6rem;
+        }
       }
 
       #noProductResult {
@@ -473,7 +506,11 @@ require_once __DIR__ . '/inc/config.php';
         border: 1.5px solid #f1d27a;
         background: #fffdf6;
         font-size: 14px;
-        color: #6b4f10;
+        color: #97948f;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        padding-right: 2.5rem; /* Space for the icon */
       }
 
       /* 📱 Mobile */
@@ -544,19 +581,22 @@ require_once __DIR__ . '/inc/config.php';
 
         <!-- Search & Filter -->
         <div class="row mb-4 align-items-center justify-content-center">
-          <div class="col-lg-7">
+          <div class="col-lg-auto">
             <div class="product-filter-bar refined-filter">
               <div class="refined-filter-inner">
 
                 <input type="text" id="productSearchInput" class="form-control product-search-input"
                   placeholder="🔍 Search products..." onkeyup="filterProducts()">
 
-                <select class="form-select">
-                  <option value="all" selected>Filter</option>
-                  <option value="hot">Hot</option>
-                  <option value="new_arrival">New Arrival</option>
-                  <option value="featured">Featured</option>
-                </select>
+                <div class="position-relative d-inline-block">
+                  <select class="form-select" onchange="onDropdownFilter(this)">
+                    <option value="all" selected>Filter</option>
+                    <option value="hot">Hot</option>
+                    <option value="new_arrival">New Arrival</option>
+                    <option value="featured">Featured</option>
+                  </select>
+                  <i class="bi bi-chevron-down position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none; color: #b08a2a;"></i>
+                </div>
 
               </div>
             </div>
@@ -582,7 +622,7 @@ require_once __DIR__ . '/inc/config.php';
 
           <?php foreach ($products as $product): ?>
             <div class="col-md-4 product-wrapper" data-name="<?= strtolower($product['name']) ?>"
-              data-tags="<?= strtolower($product['tags']) ?>">
+              data-tags="<?= strtolower($product['tags'] . ' ' . $product['featured_type']) ?>">
 
               <div class="product-card position-relative h-100 d-flex flex-column">
 
@@ -1082,7 +1122,7 @@ require_once __DIR__ . '/inc/config.php';
                     <span><?= htmlspecialchars($testimonial['comment']) ?></span>
                   </p>
 
-                  <div class="d-flex align-items-center">
+                  <div class="testimonial-user-info d-flex align-items-center">
                     <!-- Image -->
                     <?php
                     $testimonialImg = !empty($testimonial['image'])
@@ -1160,7 +1200,7 @@ require_once __DIR__ . '/inc/config.php';
 
           <!-- Right Column: Image / CTA -->
           <div class="col-lg-6 text-center">
-            <img src="assets/img/contact.png" alt="Contact Banner" class="img-fluid shadow-sm"
+            <img src="assets/img/contact.png" alt="Contact Banner" class="img-fluid"
               style="max-width: 600px; height: auto;">
           </div>
 
@@ -1179,13 +1219,14 @@ require_once __DIR__ . '/inc/config.php';
         <form id="pincodeForm" class="needs-validation" novalidate>
           <div class="modal-header text-white rounded-top-4" style="background-color: #D6B669;">
             <h5 class="modal-title mx-auto" id="pincodeModalLabel">🚚 Delivery Check</h5>
-            <button type="button" class="btn-close btn-close-white ms-0" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="btn-close btn-close-white ms-0" data-bs-dismiss="modal"
+              aria-label="Close"></button>
           </div>
           <div class="modal-body p-4">
             <p class="text-center mb-3 text-muted">Please enter your 6-digit pincode to check delivery availability in
               your area.</p>
             <div class="mb-3">
-              <input type="text" class="form-control form-control-lg text-center fw-semibold border-primary shadow-sm"
+              <input type="text" class="form-control form-control-lg text-start fw-semibold border-primary shadow-sm"
                 id="pincodeInput" placeholder="e.g. 110001" required maxlength="6" pattern="\d{6}">
               <div class="invalid-feedback text-center">
                 Please enter a valid 6-digit pincode.

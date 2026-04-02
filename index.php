@@ -39,7 +39,7 @@ require_once __DIR__ . '/inc/config.php';
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
   <!-- Main CSS File -->
-  <link href="assets/css/main.css" rel="stylesheet">
+  <link href="assets/css/main.css?v=1.1" rel="stylesheet">
 
 
 </head>
@@ -332,30 +332,84 @@ require_once __DIR__ . '/inc/config.php';
       .sweet-card h5,
       .sweet-card .price-text,
       .sweet-card .d-flex {
-        margin-top: 25px;
-
-
+        /* margin-top: 10px; */
       }
 
-      /* Sweet Card Height Adjustment */
+      /* Standardize Best Seller Cards */
       .sweet-card {
-        height: 470px;
-        /* default se chhota value, adjust kar sakte ho */
-        padding: 10px;
-        /* optional: thoda padding kam */
+        height: 400px;
+        /* Fixed height for uniformity inside swiper */
+        padding: 15px;
+        background: linear-gradient(135deg, #fffbe6 0%, #fff3cd 100%);
+        border-radius: 22px;
+        border: 1.5px solid #ffe066;
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 4px 15px rgba(214, 182, 105, 0.1);
+      }
+
+      .sweet-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(214, 182, 105, 0.2);
       }
 
       .sweet-card .sweet-img {
-        height: 150px;
-        /* image ka height thoda kam */
+        height: 200px;
+        /* Fixed height for images */
+        width: 100%;
         object-fit: cover;
-        /* image properly fit ho jaye */
+        border-radius: 15px;
+        border: 2px solid #ffe066;
       }
 
-      /* Best Seller Sweet Card Image Adjustment */
-      .sweet-card .sweet-img {
-        margin-top: 15px;
-        /* jitna niche chahiye adjust karo, e.g., 10px ya 15px */
+      .sweet-card h5 {
+        min-height: 3rem;
+        /* Handle 2 lines of product name */
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-top: 10px;
+        color: #7a5a10;
+        font-weight: 700;
+        font-size: 1.1rem;
+      }
+
+      .sweet-card .price-text {
+        color: #b08a2a;
+        font-weight: 600;
+        font-size: 1rem;
+        margin-bottom: 10px;
+      }
+
+      .sweet-card .add-to-cart-btn {
+        background: linear-gradient(90deg, #ffe066 0%, #d4b160 100%);
+        color: #7a5a10;
+        border: none;
+        box-shadow: 0 2px 8px rgba(214, 182, 105, 0.13);
+        transition: all 0.3s ease;
+      }
+
+      .sweet-card .add-to-cart-btn:hover {
+        background: linear-gradient(90deg, #d4b160 0%, #ffe066 100%);
+        color: #fff;
+        transform: scale(1.02);
+      }
+
+      @media (max-width: 768px) {
+        .sweet-card {
+          height: 370px;
+        }
+
+        .sweet-card .sweet-img {
+          height: 160px;
+        }
+
+        .sweet-card h5 {
+          font-size: 1rem;
+          min-height: 2.8rem;
+        }
       }
 
       /* Gap kam karne ke liye */
@@ -364,14 +418,8 @@ require_once __DIR__ . '/inc/config.php';
         /* pehle zyada ho sakta tha */
       }
 
-      #testimonials {
-        padding-top: 20px;
-        /* pehle zyada ho sakta tha */
-      }
-
       /* Agar section-title ki bhi margin hai to */
-      #team .section-title,
-      #testimonials .section-title-2 {
+      #team .section-title {
         margin-bottom: 40px;
         /* ya jitna gap chahiye utna */
         margin-top: 10px;
@@ -527,7 +575,6 @@ require_once __DIR__ . '/inc/config.php';
         padding-top: 20px;
         /* agar extra padding hai to remove */
       }
-
     </style>
 
 
@@ -607,7 +654,7 @@ require_once __DIR__ . '/inc/config.php';
                     <div class="sweet-card text-center p-2">
 
                       <!-- Badge -->
-                      <div class="text-dark mt-3">
+                      <div class="text-dark">
                         <span class="title">✨ Best Seller</span>
                       </div>
 
@@ -618,7 +665,7 @@ require_once __DIR__ . '/inc/config.php';
                         : $base_url . "assets/img/no-image.png";
                       ?>
 
-                      <img src="<?= htmlspecialchars($productImg) ?>" class="sweet-img mb-3"
+                      <img src="<?= htmlspecialchars($productImg) ?>" class="sweet-img"
                         alt="<?= htmlspecialchars($product['name']) ?>">
 
                       <!-- Title & Price -->
@@ -863,88 +910,7 @@ require_once __DIR__ . '/inc/config.php';
 
       </div>
     </section>
-    <?php
-    $stmt = $conn->query("SELECT customer_name AS name, customer_image AS image, rating, testimonial AS comment FROM testimonials WHERE is_active = 1 ORDER BY sort_order ASC, id DESC");
-    $testimonials = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    ?>
-
-
-
-    <!-- Testimonials Section -->
-    <section id="testimonials" class="testimonials section">
-
-      <!-- Section Title -->
-      <div class="container section-title-2" data-aos="fade-up">
-        <h2 style="text-align: center; color: #D6B669;">Testimonials</h2>
-        <p style="text-align: center;">Hear from our happy customers and their experiences</p>
-      </div><!-- End Section Title -->
-
-      <div class="container" data-aos="fade-up" data-aos-delay="100">
-
-        <div class="swiper init-swiper">
-          <script type="application/json" class="swiper-config">
-{
-  "loop": true,
-  "speed": 600,
-  "autoplay": {
-    "delay": 5000
-  },
-  "slidesPerView": 1,
-  "spaceBetween": 30,
-  "pagination": {
-    "el": ".swiper-pagination",
-    "type": "bullets",
-    "clickable": true
-  },
-  "breakpoints": {
-    "768": {
-      "slidesPerView": 2
-    },
-    "1200": {
-      "slidesPerView": 3
-    }
-  }
-}
-</script>
-
-          <div class="swiper-wrapper">
-
-            <?php foreach ($testimonials as $testimonial): ?>
-              <div class="swiper-slide">
-                <div class="testimonial-item">
-                  <p>
-                    <span><?= htmlspecialchars($testimonial['comment']) ?></span>
-                  </p>
-                  <div class="d-flex align-items-center">
-                    <!-- Image -->
-                    <?php
-                    $testimonialImg = !empty($testimonial['image'])
-                      ? $base_url . "storage/" . $testimonial['image']
-                      : $base_url . "assets/img/no-image.png";
-                    ?>
-
-                    <img src="<?= htmlspecialchars($testimonialImg) ?>" class="testimonial-img" class="testimonial-img"
-                      alt="<?= htmlspecialchars($testimonial['name']) ?>">
-
-                    <!-- Name and rating -->
-                    <div>
-                      <h3><?= htmlspecialchars($testimonial['name']) ?></h3>
-                      <div class="stars d-flex align-items-center gap-1">
-                        <i class="bi bi-star-fill text-warning"></i>
-                        <h5 class="mb-0"><?= number_format($testimonial['rating'], 1) ?></h5>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            <?php endforeach; ?>
-
-          </div>
-        </div>
-
-      </div>
-
-    </section><!-- /Testimonials Section -->
+    <?php include('inc/testimonials.php'); ?>
     <!-- Modal -->
     <div class="modal fade" id="boxSelectModal" aria-labelledby="boxSelectModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -1193,13 +1159,14 @@ require_once __DIR__ . '/inc/config.php';
         <form id="pincodeForm" class="needs-validation" novalidate>
           <div class="modal-header text-white rounded-top-4" style="background-color: #D6B669;">
             <h5 class="modal-title mx-auto" id="pincodeModalLabel">🚚 Delivery Check</h5>
-            <button type="button" class="btn-close btn-close-white ms-0" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="btn-close btn-close-white ms-0" data-bs-dismiss="modal"
+              aria-label="Close"></button>
           </div>
           <div class="modal-body p-4">
             <p class="text-center mb-3 text-muted">Please enter your 6-digit pincode to check delivery availability in
               your area.</p>
             <div class="mb-3">
-              <input type="text" class="form-control form-control-lg text-center fw-semibold border-primary shadow-sm"
+              <input type="text" class="form-control form-control-lg text-start fw-semibold border-primary shadow-sm"
                 id="pincodeInput" placeholder="e.g. 110001" required maxlength="6" pattern="\d{6}">
               <div class="invalid-feedback text-center">
                 Please enter a valid 6-digit pincode.

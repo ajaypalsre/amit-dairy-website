@@ -432,8 +432,10 @@ try {
             error_log("Notification failed: " . $e->getMessage());
         }
 
-        // ✅ Clear cart ONLY on success
-        unset($_SESSION['cart']);
+        // NOTE: Do NOT clear session cart here for online/external payments.
+        // Clearing should happen only after confirmed payment success (handled
+        // by the payment callback / frontend confirmation flow) to avoid
+        // removing items if the user goes back from the gateway.
 
         $response = [
             'success' => true,

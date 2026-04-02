@@ -45,6 +45,22 @@ try {
         }
     }
 
+        // Clear cart (if any) for the user after successful subscription payment
+        if (isset($_SESSION['cart'])) {
+            unset($_SESSION['cart']);
+        }
+        if (isset($_SESSION['guest_cart'])) {
+            unset($_SESSION['guest_cart']);
+        }
+        if (isset($_SESSION['user_id'])) {
+            $delStmt = $conn->prepare("DELETE FROM cart WHERE user_id = ?");
+            try {
+                $delStmt->execute([$_SESSION['user_id']]);
+            } catch (PDOException $e) {
+                error_log("Failed to clear DB cart after subscription for user " . $_SESSION['user_id'] . ": " . $e->getMessage());
+            }
+        }
+
     // Redirect to success page
     header("Location: subscription_payment?payment_status=success");
     exit;

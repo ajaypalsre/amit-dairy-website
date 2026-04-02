@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
       $areaCode = trim($_POST['area_code'] ?? '');
       // Compose address_details for backward compatibility
       $addressDetails = implode(', ', array_filter([$city, $state, $areaCode]));
-      
+
       $deliveryAddress = ($houseBlock ? $houseBlock . ', ' : '') . ($areaRoad ? $areaRoad . ', ' : '') . $addressDetails;
 
       if ($action === 'edit_address') {
@@ -50,8 +50,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
           (order_code, user_id, customer_id, customer_name, customer_phone, delivery_address, cart_data, subtotal, total_amount, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, created_at, order_status, payment_method) 
           VALUES (?, ?, ?, ?, ?, ?, '[]', 0, 0, 0, ?, ?, ?, ?, ?, ?, NOW(), 'address', 'address_only')");
         $ins->execute([
-            $orderCode, $userId, $userId, $u['full_name'] ?? '', $u['phone'] ?? '', $deliveryAddress,
-            $addressDetails, $houseBlock, $areaRoad, $saveAs, $u['full_name'] ?? '', $u['phone'] ?? ''
+          $orderCode,
+          $userId,
+          $userId,
+          $u['full_name'] ?? '',
+          $u['phone'] ?? '',
+          $deliveryAddress,
+          $addressDetails,
+          $houseBlock,
+          $areaRoad,
+          $saveAs,
+          $u['full_name'] ?? '',
+          $u['phone'] ?? ''
         ]);
         echo json_encode(['status' => true, 'message' => 'Address added successfully']);
         exit;
@@ -208,7 +218,7 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
       transition: 0.3s;
       margin-bottom: 30px;
     }
-    
+
     .add-address-card-btn:hover {
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     }
@@ -231,14 +241,17 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
     .address-list::-webkit-scrollbar {
       width: 6px;
     }
+
     .address-list::-webkit-scrollbar-track {
       background: #f8fafc;
       border-radius: 4px;
     }
+
     .address-list::-webkit-scrollbar-thumb {
       background: #cbd5e1;
       border-radius: 4px;
     }
+
     .address-list::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
@@ -303,7 +316,7 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
     .address-action-btn:hover {
       color: #0f172a;
     }
-    
+
     .delete-address-btn:hover {
       color: #dc3545;
     }
@@ -314,16 +327,19 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
       border-color: #7c3aed;
       color: white;
     }
+
     .btn-custom-primary:hover {
       background-color: #6d28d9;
       border-color: #6d28d9;
       color: white;
     }
+
     .btn-outline-custom-primary {
       color: #7c3aed;
       border-color: #7c3aed;
     }
-    .btn-check:checked + .btn-outline-custom-primary,
+
+    .btn-check:checked+.btn-outline-custom-primary,
     .btn-outline-custom-primary:hover {
       background-color: #7c3aed;
       border-color: #7c3aed;
@@ -432,7 +448,7 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
                   $icon = 'fa-house';
                 elseif ($saveAs === 'work')
                   $icon = 'fa-briefcase';
-                ?>
+              ?>
                 <div class="address-list-item">
                   <div class="address-item-icon">
                     <i class="fa <?= $icon ?>"></i>
@@ -444,7 +460,7 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     </p>
                   </div>
                   <div class="address-item-actions">
-                    <button class="address-action-btn edit-address-btn" 
+                    <button class="address-action-btn edit-address-btn"
                       data-id="<?= $address['id'] ?>"
                       data-saveas="<?= htmlspecialchars($address['save_as'] ?? '') ?>"
                       data-house="<?= htmlspecialchars($address['house_block'] ?? '') ?>"
@@ -484,13 +500,13 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
           <form id="addAddressForm">
             <input type="hidden" name="action" id="formAction" value="add_address">
             <input type="hidden" name="address_id" id="addressId" value="">
-            
+
             <div class="mb-3">
               <label class="form-label text-muted small mb-1">Save Address As</label>
               <div class="d-flex gap-2">
                 <input type="radio" class="btn-check" name="save_as" id="typeHome" value="Home" checked>
                 <label class="btn btn-outline-custom-primary rounded-pill px-4" for="typeHome">Home</label>
-                
+
                 <input type="radio" class="btn-check" name="save_as" id="typeWork" value="Work">
                 <label class="btn btn-outline-custom-primary rounded-pill px-4" for="typeWork">Work</label>
 
@@ -532,10 +548,10 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
   <script>
     const addAddressModal = new bootstrap.Modal(document.getElementById('addAddressModal'));
     const addAddressForm = document.getElementById('addAddressForm');
-    
+
     // Autocapitalize first letter of all text fields in address form
     addAddressForm.querySelectorAll('input[type="text"]:not([name="area_code"])').forEach(input => {
-      input.addEventListener('input', function () {
+      input.addEventListener('input', function() {
         if (this.value.length > 0) {
           this.value = this.value.charAt(0).toUpperCase() + this.value.slice(1);
         }
@@ -551,57 +567,67 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     document.querySelectorAll('.edit-address-btn').forEach(btn => {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', function() {
         document.getElementById('addAddressModalLabel').innerText = 'Edit Address';
         document.getElementById('formAction').value = 'edit_address';
         document.getElementById('addressId').value = this.dataset.id;
-        
+
         document.getElementById('formHouse').value = this.dataset.house;
         document.getElementById('formArea').value = this.dataset.area;
-        
+
         // Parse composed address_details back into city, state, area_code
         const parts = (this.dataset.details || '').split(',').map(s => s.trim());
         document.getElementById('formCity').value = parts[0] || '';
         document.getElementById('formState').value = parts[1] || '';
         document.getElementById('formAreaCode').value = parts[2] || '';
-        
+
         let saveAs = this.dataset.saveas;
-        if(saveAs.toLowerCase() === 'home') document.getElementById('typeHome').checked = true;
-        else if(saveAs.toLowerCase() === 'work') document.getElementById('typeWork').checked = true;
+        if (saveAs.toLowerCase() === 'home') document.getElementById('typeHome').checked = true;
+        else if (saveAs.toLowerCase() === 'work') document.getElementById('typeWork').checked = true;
         else document.getElementById('typeOther').checked = true;
-        
+
         addAddressModal.show();
       });
     });
 
-    addAddressForm.addEventListener('submit', function (e) {
+    addAddressForm.addEventListener('submit', function(e) {
       e.preventDefault();
       const formData = new FormData(this);
-      
-      fetch('', { 
-        method: 'POST', 
-        body: formData 
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.status) {
-          addAddressModal.hide();
-          Swal.fire('Success', data.message, 'success').then(() => location.reload());
-        } else {
-          Swal.fire('Error', data.message || 'Error saving address', 'error');
-        }
-      });
+
+      fetch('', {
+          method: 'POST',
+          body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status) {
+            addAddressModal.hide();
+            Swal.fire('Success', data.message, 'success').then(() => location.reload());
+          } else {
+            Swal.fire('Error', data.message || 'Error saving address', 'error');
+          }
+        });
     });
 
     document.querySelectorAll('.delete-address-btn').forEach(btn => {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', function() {
         const addressId = this.dataset.id;
         Swal.fire({
-          title: 'Delete?', text: "Address will be removed!", icon: 'warning',
-          showCancelButton: true, confirmButtonColor: '#d33', confirmButtonText: 'Yes, delete it'
+          title: 'Delete?',
+          text: "Address will be removed!",
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonColor: '#d33',
+          confirmButtonText: 'Yes, delete it'
         }).then((result) => {
           if (result.isConfirmed) {
-            fetch('', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'delete_address_id=' + addressId })
+            fetch('', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: 'delete_address_id=' + addressId
+              })
               .then(res => res.json()).then(data => data.status && location.reload());
           }
         });

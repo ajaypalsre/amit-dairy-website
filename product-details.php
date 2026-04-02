@@ -47,7 +47,29 @@ require_once 'inc/db.php';
 
     .wishlist-btn {
       cursor: pointer;
-      transition: 0.3s ease;
+      transition: 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #ffffff !important; /* force white background */
+      width: 44px;
+      height: 44px;
+      padding: 0; /* use fixed size to keep perfect circle */
+      border-radius: 50%; /* circle */
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      -webkit-backdrop-filter: blur(2px);
+      backdrop-filter: blur(2px);
+      z-index: 6; /* sit above image */
+    }
+
+    .wishlist-btn .bi {
+      color: #111 !important; /* dark icon for contrast on light bg */
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .wishlist-btn .bi.text-danger {
+      color: #d9534f !important; /* keep red when active */
     }
 
     .wishlist-btn.active {
@@ -240,6 +262,25 @@ require_once 'inc/db.php';
     .header {
       z-index: 1030 !important;
     }
+    /* Checkout modal placeholder color */
+    #buyNowCheckoutModal .form-control::placeholder,
+    #buyNowCheckoutModal input::placeholder,
+    #buyNowCheckoutModal textarea::placeholder {
+      color: #abb3bc !important;
+      opacity: 1 !important;
+    }
+    #buyNowCheckoutModal .form-control:-ms-input-placeholder { color: #abb3bc !important; }
+    #buyNowCheckoutModal .form-control::-ms-input-placeholder { color: #abb3bc !important; }
+    /* Show placeholder color when select is empty (invalid), keep dropdown options normal */
+    #buyNowCheckoutModal select.form-control {
+      color: #333 !important;
+    }
+    #buyNowCheckoutModal select.form-control:invalid {
+      color: #abb3bc !important;
+    }
+    #buyNowCheckoutModal select.form-control option {
+      color: #333 !important;
+    }
     /* Zepto-style thumbnail gallery */
     .product-gallery-wrapper {
       display: flex;
@@ -306,22 +347,29 @@ require_once 'inc/db.php';
     .product-main-image-wrap .product-image {
       position: relative;
       width: 100%;
-      aspect-ratio: 1 / 1;
-      display: flex !important;
-      align-items: center;
-      justify-content: center;
+      height: 500px; /* Fixed height for desktop */
       background: #fff;
       border-radius: 15px;
       border: 1px solid #f0f0f0;
       overflow: hidden;
       box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+      padding: 0 !important;
+      margin: 0 !important;
     }
 
     .product-main-image-wrap .product-image img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: cover !important;
+      object-position: center;
       transition: opacity 0.25s ease;
+      max-width: none !important;
+      max-height: none !important;
+      padding: 0 !important;
+      margin: 0 !important;
     }
 
     @media (max-width: 576px) {
@@ -345,6 +393,10 @@ require_once 'inc/db.php';
       .thumb-item {
         width: 60px;
         height: 60px;
+      }
+      .product-main-image-wrap .product-image {
+        height: auto;
+        aspect-ratio: 1 / 1;
       }
     }
 
@@ -670,25 +722,31 @@ require_once 'inc/db.php';
             <!-- Delivery Date & Time -->
             <div class="mb-3">
               <label class="form-label small">Delivery Date</label>
-              <input type="text" class="form-control rounded-3" name="delivery_date" id="buynow_delivery_date"
-                required placeholder="Select a delivery date">
+              <div class="position-relative">
+                <input type="text" class="form-control rounded-3" name="delivery_date" id="buynow_delivery_date"
+                  required placeholder="Select a delivery date">
+                <i class="bi bi-chevron-down position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none; color: #6b4f10;"></i>
+              </div>
             </div>
 
             <div class="mb-4">
               <label class="form-label small">Delivery Time</label>
-              <select class="form-control rounded-3" name="delivery_time" id="buynow_delivery_time" required>
-                <option value="">Select Delivery Time</option>
-                <?php foreach ($timeSlots as $time):
-                  $startFormatted = date("g:i A", strtotime($time['start_time']));
-                  $endFormatted = date("g:i A", strtotime($time['end_time']));
-                  $value = $time['start_time'] . '-' . $time['end_time'];
-                  ?>
-                  <option value="<?= htmlspecialchars($value) ?>">
-                    <?= $startFormatted ?> -
-                    <?= $endFormatted ?>
-                  </option>
-                <?php endforeach; ?>
-              </select>
+              <div class="position-relative">
+                <select class="form-control rounded-3" name="delivery_time" id="buynow_delivery_time" required>
+                  <option value="">Select Delivery Time</option>
+                  <?php foreach ($timeSlots as $time):
+                    $startFormatted = date("g:i A", strtotime($time['start_time']));
+                    $endFormatted = date("g:i A", strtotime($time['end_time']));
+                    $value = $time['start_time'] . '-' . $time['end_time'];
+                    ?>
+                    <option value="<?= htmlspecialchars($value) ?>">
+                      <?= $startFormatted ?> -
+                      <?= $endFormatted ?>
+                    </option>
+                  <?php endforeach; ?>
+                </select>
+                <i class="bi bi-chevron-down position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none; color: #6b4f10;"></i>
+              </div>
             </div>
 
             <!-- Receiver Info -->
@@ -905,7 +963,7 @@ require_once 'inc/db.php';
           <div class="modal-body p-4">
             <p class="text-center mb-3 text-muted">Please enter your 6-digit pincode to check delivery availability in your area.</p>
             <div class="mb-3">
-              <input type="text" class="form-control form-control-lg text-center fw-semibold border-primary shadow-sm"
+              <input type="text" class="form-control form-control-lg text-start fw-semibold border-primary shadow-sm"
                 id="pincodeInput" placeholder="e.g. 110001" required maxlength="6" pattern="\d{6}">
               <div class="invalid-feedback text-center">
                 Please enter a valid 6-digit pincode.

@@ -534,6 +534,28 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
       outline: none;
     }
 
+    /* Checkout modal placeholder color for inputs */
+    #checkoutModal .form-control::placeholder,
+    #checkoutModal input::placeholder,
+    #checkoutModal textarea::placeholder {
+      color: #abb3bc !important;
+      opacity: 1 !important;
+    }
+    /* Vendor prefixes */
+    #checkoutModal .form-control:-ms-input-placeholder { color: #abb3bc !important; }
+    #checkoutModal .form-control::-ms-input-placeholder { color: #abb3bc !important; }
+
+    /* Show placeholder color when select is empty (invalid), keep dropdown options normal */
+    #checkoutModal select.form-control {
+      color: #333 !important;
+    }
+    #checkoutModal select.form-control:invalid {
+      color: #abb3bc !important;
+    }
+    #checkoutModal select.form-control option {
+      color: #333 !important;
+    }
+
     .btn-save {
       border: 1px solid #d1a94a;
       background-color: transparent;
@@ -990,15 +1012,19 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
             <!-- Delivery Date & Time -->
             <div class="mb-3">
               <label class="form-label small">Delivery Date</label>
-              <input type="text" class="form-control rounded-3" name="delivery_date" id="delivery_date"
-                required placeholder="Select a delivery date">
+              <div class="position-relative">
+                <input type="text" class="form-control rounded-3" name="delivery_date" id="delivery_date"
+                  required placeholder="Select a delivery date">
+                <i class="bi bi-chevron-down position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none; color: #6b4f10;"></i>
+              </div>
             </div>
 
             <div class="mb-4">
               <label class="form-label small">Delivery Time</label>
-              <select class="form-control rounded-3" name="delivery_time" id="delivery_time" required>
-                <option value="">Select Delivery Time</option>
-                <?php foreach ($timeSlots as $time): ?>
+              <div class="position-relative">
+                <select class="form-control rounded-3" name="delivery_time" id="delivery_time" required>
+                  <option value="">Select Delivery Time</option>
+                    <?php foreach ($timeSlots as $time): ?>
                   <?php
                   $startFormatted = date("g:i A", strtotime($time['start_time']));
                   $endFormatted = date("g:i A", strtotime($time['end_time']));
@@ -1009,7 +1035,9 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
                     <?= $label ?>
                   </option>
                 <?php endforeach; ?>
-              </select>
+                </select>
+                <i class="bi bi-chevron-down position-absolute top-50 end-0 translate-middle-y me-3" style="pointer-events: none; color: #6b4f10;"></i>
+              </div>
             </div>
 
             <!-- Receiver Info -->

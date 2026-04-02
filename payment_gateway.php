@@ -57,6 +57,10 @@ try {
     ]);
 
     $razorpay_order_id = $razorpayOrder['id'];
+
+    // Update order with razorpay_order_id immediately after generation
+    $stmt = $conn->prepare("UPDATE orders SET razorpay_order_id = ? WHERE order_code = ?");
+    $stmt->execute([$razorpay_order_id, $order_code]);
 } catch (Razorpay\Api\Errors\BadRequestError $e) {
     die('<div class="container mt-5"><div class="alert alert-danger">Razorpay Authentication failed: ' . htmlspecialchars($e->getMessage()) . '. Check your credentials in the admin dashboard.</div></div>');
 } catch (Exception $e) {
