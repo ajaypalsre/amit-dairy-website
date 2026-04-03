@@ -188,7 +188,7 @@ $profileImage = $user['profile_image'] ?? '';
               <a href="user-subscriptions" class="nav-item active">
                 <i class="fa-solid fa-calendar-check"></i> Subscriptions
               </a>
-              <a href="contact-us" class="nav-item">
+              <!-- <a href="contact-us" class="nav-item">
                 <i class="fa-solid fa-headset"></i> Contact Us
               </a>
               <a href="terms-and-conditions" class="nav-item">
@@ -199,7 +199,7 @@ $profileImage = $user['profile_image'] ?? '';
               </a>
               <a href="refund-policy" class="nav-item">
                 <i class="fa-solid fa-money-bill-transfer"></i> Refund Policy
-              </a>
+              </a> -->
             </div>
 
             <a href="logout" class="logout-btn-custom mt-4">Sign Out Account</a>

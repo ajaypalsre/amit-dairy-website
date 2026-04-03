@@ -19,6 +19,7 @@ try {
 if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
   $order_code = $_GET['order_code'] ?? '';
   $amount = $_GET['amount'] ?? 0;
+  $total = $_GET['total'] ?? $amount;
   $payment_method = $_GET['payment_method'] ?? '';
 
   $swalIcon = 'success';
@@ -29,6 +30,11 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
     $swalTitle = 'Order Placed Successfully!';
     $swalHtml = "<p>Your order for ₹" . number_format($amount, 2) . " has been placed successfully.</p>
                  <p>Please pay the amount on delivery.</p>";
+  } elseif (floatval($amount) < floatval($total)) {
+    $remaining = floatval($total) - floatval($amount);
+    $swalHtml = "<p>Your advance payment of ₹" . number_format($amount, 2) . " has been received.</p>
+                 <p class='text-danger'><strong>Remaining Balance: ₹" . number_format($remaining, 2) . "</strong></p>
+                 <p>The remaining amount will be paid during delivery.</p>";
   }
 
   echo "<script>
@@ -744,6 +750,21 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
 
     $stmt = $conn->query("SELECT DISTINCT start_time, end_time FROM blocked_slots WHERE start_time IS NOT NULL AND end_time IS NOT NULL ORDER BY start_time");
     $timeSlots = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // 🟢 Fetch Payment Slabs for Frontend
+    $stmt = $conn->query("SELECT min_km, max_km, advance_percentage FROM payment_slabs WHERE status = 1");
+    $paymentSlabs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // 🟢 Calculate Total Weight for Slab Logic
+    $totalWeightKg = 0;
+    foreach ($cartItems as $item) {
+        $qty = (int)($item['quantity'] ?? 1);
+        preg_match('/^([\d.]+)\s*([a-zA-Z]*)$/', $item['product_weight'] ?? '1kg', $matches);
+        $wValue = isset($matches[1]) ? (float)$matches[1] : 1;
+        $wUnit = strtolower($matches[2] ?? 'kg');
+        if ($wUnit == 'g' || $wUnit == 'gram' || $wUnit == 'grams') $wValue /= 1000;
+        $totalWeightKg += ($wValue * $qty);
+    }
     ?>
 
     <div class="cart-container">
@@ -1154,8 +1175,27 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
               </div>
               <hr class="my-2" style="border-top: 1px dashed #ccc; background: transparent;">
               <div class="d-flex justify-content-between align-items-center mt-2">
-                <span class="fw-bold text-dark">Total Payable Amount:</span>
-                <span class="fw-bold fs-5 text-success" id="cartTotalAmount">₹<?= number_format($subtotal + $deliveryCharges, 2) ?></span>
+                <span class="fw-bold text-dark">Total Amount:</span>
+                <span class="fw-bold fs-5 text-dark" id="cartTotalAmount">₹<?= number_format($subtotal + $deliveryCharges, 2) ?></span>
+              </div>
+
+              <!-- 🟡 Advance Payment Breakdown -->
+              <div id="advanceBreakdown" style="display: none;">
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                  <span class="fw-bold text-primary">Payable Now (<span id="advancePercentDisplay">0</span>%):</span>
+                  <span class="fw-bold fs-5 text-primary" id="payableNowAmount">₹0.00</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                  <span class="text-muted small">Remaining at Delivery:</span>
+                  <span class="text-muted small" id="remainingAmount">₹0.00</span>
+                </div>
+              </div>
+              
+              <div id="codNotice" class="mt-2 pt-2 border-top border-secondary-subtle">
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="fw-bold text-success">Total Payable at Delivery:</span>
+                  <span class="fw-bold fs-5 text-success">₹<?= number_format($subtotal + $deliveryCharges, 2) ?></span>
+                </div>
               </div>
             </div>
 
@@ -1344,13 +1384,47 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
             if (checkoutModal) {
               const modal = new bootstrap.Modal(checkoutModal);
               modal.show();
+              updateAdvanceDisplay();
             }
           });
+        }
+
+        // 🟢 Advance Payment Logic
+        const paymentSlabs = <?= json_encode($paymentSlabs) ?>;
+        const totalWeightKg = <?= $totalWeightKg ?>;
+        const cartSubtotal = <?= $subtotal ?>;
+
+        function getAdvancePercentage() {
+          const slab = paymentSlabs.find(s => totalWeightKg >= parseFloat(s.min_km) && totalWeightKg <= parseFloat(s.max_km));
+          return slab ? parseFloat(slab.advance_percentage) : 100;
+        }
+
+        function updateAdvanceDisplay() {
+          const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+          const advanceBreakdown = document.getElementById('advanceBreakdown');
+          const codNotice = document.getElementById('codNotice');
+          const advancePercent = getAdvancePercentage();
+          
+          if (paymentMethod === 'online') {
+            const payableNow = (cartSubtotal * advancePercent) / 100;
+            const remaining = cartSubtotal - payableNow;
+            
+            document.getElementById('advancePercentDisplay').textContent = advancePercent;
+            document.getElementById('payableNowAmount').textContent = '₹' + payableNow.toLocaleString('en-IN', {minimumFractionDigits: 2});
+            document.getElementById('remainingAmount').textContent = '₹' + remaining.toLocaleString('en-IN', {minimumFractionDigits: 2});
+            
+            advanceBreakdown.style.display = 'block';
+            codNotice.style.display = 'none';
+          } else {
+            advanceBreakdown.style.display = 'none';
+            codNotice.style.display = 'block';
+          }
         }
 
         // Payment method selection
         document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
           radio.addEventListener('change', function () {
+            updateAdvanceDisplay();
             const paymentMethod = this.value;
             const paymentDetails = document.getElementById('paymentDetails');
             const codDetails = document.getElementById('codDetails');

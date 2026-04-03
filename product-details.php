@@ -473,6 +473,10 @@ require_once 'inc/db.php';
 
   // Fetch time slots
   $timeSlots = $conn->query("SELECT DISTINCT start_time, end_time FROM blocked_slots WHERE start_time IS NOT NULL AND end_time IS NOT NULL ORDER BY start_time")->fetchAll(PDO::FETCH_ASSOC);
+
+  // 🟢 Fetch Payment Slabs for Buy Now modal
+  $stmt = $conn->query("SELECT min_km, max_km, advance_percentage FROM payment_slabs WHERE status = 1");
+  $paymentSlabs = $stmt->fetchAll(PDO::FETCH_ASSOC);
   ?>
 
   <main class="main">
@@ -836,8 +840,27 @@ require_once 'inc/db.php';
               </div>
               <hr class="my-2" style="border-top: 1px dashed #ccc; background: transparent;">
               <div class="d-flex justify-content-between align-items-center mt-2">
-                <span class="fw-bold text-dark">Total Payable Amount:</span>
-                <span class="fw-bold fs-5 text-success" id="buynowTotalAmount">₹0.00</span>
+                <span class="fw-bold text-dark">Total Amount:</span>
+                <span class="fw-bold fs-5 text-dark" id="buynowTotalAmount">₹0.00</span>
+              </div>
+
+              <!-- 🟡 Advance Payment Breakdown -->
+              <div id="buynowAdvanceBreakdown" style="display: none;">
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                  <span class="fw-bold text-primary">Payable Now (<span id="buynowAdvancePercentDisplay">0</span>%):</span>
+                  <span class="fw-bold fs-5 text-primary" id="buynowPayableNowAmount">₹0.00</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-1">
+                  <span class="text-muted small">Remaining at Delivery:</span>
+                  <span class="text-muted small" id="buynowRemainingAmount">₹0.00</span>
+                </div>
+              </div>
+              
+              <div id="buynowCodNotice" class="mt-2 pt-2 border-top border-secondary-subtle">
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="fw-bold text-success">Total Payable at Delivery:</span>
+                  <span class="fw-bold fs-5 text-success" id="buynowCodTotalAmount">₹0.00</span>
+                </div>
               </div>
             </div>
 
@@ -1493,6 +1516,7 @@ require_once 'inc/db.php';
         // Show modal
         const modal = new bootstrap.Modal(document.getElementById('buyNowCheckoutModal'));
         modal.show();
+        updateBuyNowAdvanceDisplay();
       }
 
       // ========== BUY NOW PLACE ORDER FORM ==========
@@ -1578,9 +1602,58 @@ require_once 'inc/db.php';
       }
 
       // ========== BUY NOW PAYMENT METHOD HANDLER ==========
+      const paymentSlabs = <?= json_encode($paymentSlabs) ?>;
+      
+      function getAdvancePercentage(weight) {
+        const slab = paymentSlabs.find(s => weight >= parseFloat(s.min_km) && weight <= parseFloat(s.max_km));
+        return slab ? parseFloat(slab.advance_percentage) : 100;
+      }
+
+      function updateBuyNowAdvanceDisplay() {
+        const paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+        const advanceBreakdown = document.getElementById('buynowAdvanceBreakdown');
+        const codNotice = document.getElementById('buynowCodNotice');
+        
+        // Dynamic calc for Buy Now
+        const productWeightStr = '<?= htmlspecialchars($product['weight']) ?>';
+        const baseWeight = parseFloat(productWeightStr.replace(/[^0-9.]/g, '')) || 1000;
+        const selectedType = parseInt(document.getElementById('buynow_selected_type').value) || 1000;
+        const productQty = parseInt(document.getElementById('buynow_quantity').value) || 1;
+        
+        const totalWeightKg = (selectedType / 1000) * productQty;
+        const advancePercent = getAdvancePercentage(totalWeightKg);
+
+        const basePrice = parseFloat('<?= htmlspecialchars($product['discount_price']) ?>') || 0;
+        const adjustedPrice = (selectedType / baseWeight) * basePrice;
+        const productTotal = adjustedPrice * productQty;
+        const boxPrice = parseFloat(document.getElementById('buynow_box_price').value) || 0;
+        const boxQty = parseInt(document.getElementById('buynow_number_of_boxes').value) || 1;
+        const boxTotal = boxPrice * boxQty;
+        const totalAmount = productTotal + boxTotal;
+
+        document.getElementById('buynowTotalAmount').textContent = '₹' + totalAmount.toFixed(2);
+        document.getElementById('buynowCodTotalAmount').textContent = '₹' + totalAmount.toFixed(2);
+        
+        if (paymentMethod !== 'cod') {
+          const payableNow = (totalAmount * advancePercent) / 100;
+          const remaining = totalAmount - payableNow;
+          
+          document.getElementById('buynowAdvancePercentDisplay').textContent = advancePercent;
+          document.getElementById('buynowPayableNowAmount').textContent = '₹' + payableNow.toLocaleString('en-IN', {minimumFractionDigits: 2});
+          document.getElementById('buynowRemainingAmount').textContent = '₹' + remaining.toLocaleString('en-IN', {minimumFractionDigits: 2});
+          
+          advanceBreakdown.style.display = 'block';
+          codNotice.style.display = 'none';
+        } else {
+          advanceBreakdown.style.display = 'none';
+          codNotice.style.display = 'block';
+        }
+      }
+
       function initBuyNowPaymentMethods() {
         document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
           radio.addEventListener('change', function () {
+            updateBuyNowAdvanceDisplay();
             const paymentMethod = this.value;
             const paymentDetails = document.getElementById('buynowPaymentDetails');
             const codDetails = document.getElementById('buynowCodDetails');

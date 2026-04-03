@@ -15,10 +15,15 @@ if (!$order_code || !isset($_SESSION['user_id'])) {
 
 try {
     // Fetch order details for the redirect (to avoid 0.00 amount in popup)
-    $orderStmt = $conn->prepare("SELECT total_amount FROM orders WHERE order_code = ? LIMIT 1");
+    $orderStmt = $conn->prepare("SELECT subtotal, total_amount, advance_amount, payment_method FROM orders WHERE order_code = ? LIMIT 1");
     $orderStmt->execute([$order_code]);
     $orderData = $orderStmt->fetch(PDO::FETCH_ASSOC);
-    $amount = $orderData['total_amount'] ?? 0;
+    $total = $orderData['subtotal'] ?? 0;
+    $advance = $orderData['advance_amount'] ?? 0;
+    $method = $orderData['payment_method'] ?? 'online';
+
+    // Amount to show as "processed" in success message
+    $processedAmount = ($method == 'cod') ? $total : $advance;
 
     // Update payment status and Razorpay details
     $stmt = $conn->prepare("UPDATE orders SET payment_status = ?, razorpay_payment_id = ?, razorpay_order_id = ?, razorpay_signature = ?, updated_at = NOW() WHERE order_code = ? AND user_id = ?");
@@ -50,8 +55,8 @@ try {
         }
     }
 
-    // Redirect to success page with amount
-    header("Location: cart?payment=success&order_code=" . urlencode($order_code) . "&amount=" . urlencode($amount));
+    // Redirect to success page with breakdown info
+    header("Location: cart?payment=success&order_code=" . urlencode($order_code) . "&amount=" . urlencode($processedAmount) . "&total=" . urlencode($total) . "&payment_method=" . urlencode($method));
     exit;
 } catch (PDOException $e) {
     error_log("Payment update error: " . $e->getMessage());

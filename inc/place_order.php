@@ -217,9 +217,35 @@ try {
 
         $delivery_address = ($house_block ? $house_block . ', ' : '') . ($area_road ? $area_road . ', ' : '') . $address_details;
 
+        // 🟢 Calculate total weight in KG (Universal)
+        $totalWeightKg = 0;
+        $baseWeight = floatval(preg_replace('/[^0-9.]/', '', $product['weight']));
+        if ($baseWeight <= 0) $baseWeight = 1000;
+        
+        $itemWeightGrams = ($selected_type > 0) ? $selected_type : $baseWeight;
+        $totalWeightKg = ($itemWeightGrams / 1000) * $quantity;
+
+        // 🟡 Fetch matching slab
+        $advancePercentage = 100; // Default
+        $slabStmt = $conn->prepare("SELECT advance_percentage FROM payment_slabs WHERE min_km <= ? AND max_km >= ? AND status = 1 LIMIT 1");
+        $slabStmt->execute([$totalWeightKg, $totalWeightKg]);
+        $slab = $slabStmt->fetch(PDO::FETCH_ASSOC);
+        if ($slab) {
+            $advancePercentage = floatval($slab['advance_percentage']);
+        }
+
+        // 🟡 Calculate advance amount (Only for online payments)
+        $advance_amount = $subtotal; // Default for COD/Full payment
+        if (in_array($payment_method, ['online', 'card', 'upi', 'netbanking', 'banktransfer', 'wallet'])) {
+            $advance_amount = ($subtotal * $advancePercentage) / 100;
+        } else {
+            // For COD, advance is 0 (all remaining)
+            $advance_amount = 0;
+        }
+
         $stmt = $conn->prepare("INSERT INTO orders 
-            (order_code, user_id, customer_id, customer_name, customer_email, customer_phone, delivery_address, cart_data, subtotal, total_amount, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+            (order_code, user_id, customer_id, customer_name, customer_email, customer_phone, delivery_address, cart_data, subtotal, total_amount, advance_amount, total_weight_kg, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
 
         $stmt->execute([
             $order_code,
@@ -232,6 +258,8 @@ try {
             json_encode([$product_json], JSON_UNESCAPED_UNICODE),
             $subtotal,
             $subtotal, // total_amount
+            $advance_amount,
+            $totalWeightKg,
             $box_qty,
             $address_details,
             $house_block,
@@ -258,7 +286,9 @@ try {
         ]);
 
         // Handle payment based on method for Buy Now
-        $paymentResponse = handlePayment($payment_method, $subtotal, $order_code, $user_id);
+        // Pass full subtotal for COD, advance_amount for others
+        $paymentAmount = ($payment_method === 'cod') ? $subtotal : $advance_amount;
+        $paymentResponse = handlePayment($payment_method, $paymentAmount, $order_code, $user_id);
 
         if ($paymentResponse['success']) {
             try {
@@ -322,9 +352,10 @@ try {
         exit;
     }
 
-    // ✅ IMPORTANT - पहले subtotal calculate करो और CHECK करो
+    // 🟢 Calculate combined weight and totals
     $subtotal = 0;
     $totalBoxCount = 0;
+    $totalWeightKg = 0;
 
     foreach ($_SESSION['cart'] as $item) {
         $qty = (int) ($item['quantity'] ?? 0);
@@ -333,6 +364,34 @@ try {
         $box = floatval($item['box_price'] ?? 0);
         $subtotal += ($price * $qty) + ($box * $boxQty);
         $totalBoxCount += $boxQty;
+
+        // Weight calculation
+        preg_match('/^([\d.]+)\s*([a-zA-Z]*)$/', $item['product_weight'] ?? '1kg', $matches);
+        $weightValue = isset($matches[1]) ? (float) $matches[1] : 1;
+        $weightUnit = strtolower($matches[2] ?? 'kg');
+        
+        $itemWeightKg = $weightValue;
+        if ($weightUnit == 'g' || $weightUnit == 'gram' || $weightUnit == 'grams') {
+            $itemWeightKg = $weightValue / 1000;
+        }
+        $totalWeightKg += ($itemWeightKg * $qty);
+    }
+
+    // 🟡 Fetch matching slab
+    $advancePercentage = 100; // Default
+    $slabStmt = $conn->prepare("SELECT advance_percentage FROM payment_slabs WHERE min_km <= ? AND max_km >= ? AND status = 1 LIMIT 1");
+    $slabStmt->execute([$totalWeightKg, $totalWeightKg]);
+    $slab = $slabStmt->fetch(PDO::FETCH_ASSOC);
+    if ($slab) {
+        $advancePercentage = floatval($slab['advance_percentage']);
+    }
+
+    // 🟡 Calculate advance amount (Only for online payments)
+    $advance_amount = $subtotal; // Default
+    if (in_array($payment_method, ['online', 'card', 'upi', 'netbanking', 'banktransfer', 'wallet'])) {
+        $advance_amount = ($subtotal * $advancePercentage) / 100;
+    } else {
+        $advance_amount = 0; // For COD
     }
 
     // ✅ YE CHECK सबसे पहले करो - order insert करने से पहले
@@ -357,8 +416,8 @@ try {
 
     // ✅ अब order insert करो
     $stmt = $conn->prepare("INSERT INTO orders 
-    (order_code, user_id, customer_id, customer_name, customer_email, customer_phone, delivery_address, cart_data, subtotal, total_amount, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+    (order_code, user_id, customer_id, customer_name, customer_email, customer_phone, delivery_address, cart_data, subtotal, total_amount, advance_amount, total_weight_kg, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
 
     $stmt->execute([
         $order_code,
@@ -371,6 +430,8 @@ try {
         json_encode($_SESSION['cart'], JSON_UNESCAPED_UNICODE),
         $subtotal,
         $subtotal, // total_amount
+        $advance_amount,
+        $totalWeightKg,
         $totalBoxCount,
         $address_details,
         $house_block,
@@ -400,7 +461,9 @@ try {
     }
 
     // Handle payment based on method
-    $paymentResponse = handlePayment($payment_method, $subtotal, $order_code, $user_id);
+    // Pass full subtotal for COD, advance_amount for others
+    $paymentAmount = ($payment_method === 'cod') ? $subtotal : $advance_amount;
+    $paymentResponse = handlePayment($payment_method, $paymentAmount, $order_code, $user_id);
     if ($paymentResponse['success']) {
         try {
             // --- User SMS/Email ---

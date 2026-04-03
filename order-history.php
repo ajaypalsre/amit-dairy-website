@@ -277,7 +277,7 @@ $profileImage = $user['profile_image'] ?? '';
               <!-- <a href="#" class="nav-item">
                 <i class="fa-solid fa-truck-fast"></i> Track Orders
               </a> -->
-              <a href="contact-us" class="nav-item">
+              <!-- <a href="contact-us" class="nav-item">
                 <i class="fa-solid fa-headset"></i> Contact Us
               </a>
               <a href="terms-and-conditions" class="nav-item">
@@ -288,7 +288,7 @@ $profileImage = $user['profile_image'] ?? '';
               </a>
               <a href="refund-policy" class="nav-item">
                 <i class="fa-solid fa-money-bill-transfer"></i> Refund Policy
-              </a>
+              </a> -->
             </div>
 
             <a href="logout" class="logout-btn-custom mt-4">Sign Out Account</a>
@@ -378,6 +378,7 @@ $profileImage = $user['profile_image'] ?? '';
                           <div class="text-muted small">Qty:
                             <?= $quantity ?> |
                             <?= htmlspecialchars((string) ($item['product_weight'] ?? '')) ?>
+                            (₹<?= number_format($productPrice, 2) ?> x <?= $quantity ?>)
                           </div>
                           <?php if ($boxName !== '-' && !empty($boxName)): ?>
                             <div class="text-muted small mt-1">
@@ -393,26 +394,75 @@ $profileImage = $user['profile_image'] ?? '';
                             <?php endif; ?>
                           <?php endif; ?>
                         </div>
-                        <div class="fw-bold small text-primary">₹
-                          <?= number_format($lineTotal, 2) ?>
+                        <div class="text-end">
+                          <div class="text-muted" style="font-size: 0.75rem;">Item: ₹<?= number_format($productPrice * $quantity, 2) ?></div>
+                          <?php if ($boxPrice > 0): ?>
+                            <div class="text-muted" style="font-size: 0.75rem;">Box: ₹<?= number_format($boxPrice * $boxQty, 2) ?></div>
+                          <?php endif; ?>
+                          <div class="fw-bold small text-primary">₹<?= number_format($lineTotal, 2) ?></div>
                         </div>
                       </div>
                     <?php endforeach; ?>
                   </div>
 
-                  <div class="d-flex justify-content-between align-items-center">
-                    <div class="Outfit">Total: <span class="text-primary fs-5 ms-1">₹
-                        <?= number_format(floatval($order['subtotal']), 2) ?>
-                      </span></div>
+                  <div class="d-flex flex-column gap-2 border-top pt-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                      <div class="Outfit text-muted small">Subtotal:</div>
+                      <div class="fw-bold small">₹<?= number_format(floatval($order['subtotal']), 2) ?></div>
+                    </div>
 
-                    <form method="POST" action="inc/reorder" class="d-flex gap-2">
-                      <input type="hidden" name="cart_data" value="<?= htmlspecialchars($order['cart_data']) ?>">
-                      <button class="btn btn-reorder">Reorder</button>
-                      <button type="button" class="btn btn-cancel-custom cancel-btn" data-id="<?= $order['id'] ?>"
-                        <?= ($order['order_status'] === 'start_preparing' || $order['order_status'] === 'cancelled') ? 'disabled' : '' ?>>
-                        Cancel
-                      </button>
-                    </form>
+                    <?php if (floatval($order['advance_amount']) > 0 && floatval($order['advance_amount']) < floatval($order['subtotal'])): ?>
+                      <?php if ($order['payment_status'] === 'paid'): ?>
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div class="Outfit text-primary small">Advance Paid:</div>
+                          <div class="fw-bold text-primary small">₹<?= number_format(floatval($order['advance_amount']), 2) ?></div>
+                        </div>
+                      <?php else: ?>
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div class="Outfit text-warning small">Advance Payment (Pending):</div>
+                          <div class="fw-bold text-warning small">₹<?= number_format(floatval($order['advance_amount']), 2) ?></div>
+                        </div>
+                        <div class="d-grid mt-1">
+                          <a href="payment_gateway.php?order_code=<?= urlencode($order['order_code']) ?>&amount=<?= $order['advance_amount'] ?>" class="btn btn-sm btn-outline-warning rounded-pill py-1 fw-bold"> <i class="fa fa-credit-card me-1"></i> Pay Now (₹<?= number_format($order['advance_amount'], 2) ?>)</a>
+                        </div>
+                      <?php endif; ?>
+                      
+                      <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded-3 mt-1">
+                        <div class="Outfit text-danger small">Remaining (At Delivery):</div>
+                        <div class="fw-bold text-danger">₹<?= number_format(floatval($order['subtotal']) - floatval($order['advance_amount']), 2) ?></div>
+                      </div>
+                    <?php elseif (floatval($order['advance_amount']) == 0 && $order['payment_method'] == 'cod'): ?>
+                      <div class="d-flex justify-content-between align-items-center bg-light p-2 rounded-3 mt-1">
+                        <div class="Outfit text-success small">Payable at Delivery:</div>
+                        <div class="fw-bold text-success">₹<?= number_format(floatval($order['subtotal']), 2) ?></div>
+                      </div>
+                    <?php else: ?>
+                      <?php if ($order['payment_method'] !== 'cod' && $order['payment_status'] !== 'paid'): ?>
+                        <div class="d-flex justify-content-between align-items-center">
+                          <div class="Outfit text-warning small">Total Amount (Pending):</div>
+                          <div class="fw-bold text-warning small">₹<?= number_format(floatval($order['subtotal']), 2) ?></div>
+                        </div>
+                        <div class="d-grid mt-1">
+                          <a href="payment_gateway.php?order_code=<?= urlencode($order['order_code']) ?>&amount=<?= $order['subtotal'] ?>" class="btn btn-sm btn-outline-warning rounded-pill py-1 fw-bold"> <i class="fa fa-credit-card me-1"></i> Pay Now (₹<?= number_format($order['subtotal'], 2) ?>)</a>
+                        </div>
+                      <?php else: ?>
+                        <div class="d-flex justify-content-between align-items-center mt-1">
+                          <div class="Outfit text-success small">Total Paid:</div>
+                          <div class="fw-bold text-success">₹<?= number_format(floatval($order['subtotal']), 2) ?></div>
+                        </div>
+                      <?php endif; ?>
+                    <?php endif; ?>
+
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                      <form method="POST" action="inc/reorder" class="w-100 d-flex gap-2">
+                        <input type="hidden" name="cart_data" value="<?= htmlspecialchars($order['cart_data']) ?>">
+                        <button class="btn btn-reorder flex-grow-1">Reorder</button>
+                        <button type="button" class="btn btn-cancel-custom cancel-btn" data-id="<?= $order['id'] ?>"
+                          <?= ($order['order_status'] === 'start_preparing' || $order['order_status'] === 'cancelled') ? 'disabled' : '' ?>>
+                          Cancel
+                        </button>
+                      </form>
+                    </div>
                   </div>
                 </div>
 
