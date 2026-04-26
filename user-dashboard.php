@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_address_id']))
   $addressId = (int) $_POST['delete_address_id'];
   $userId = $_SESSION['user_id'] ?? 0;
   if ($addressId > 0 && $userId > 0) {
-    $del = $conn->prepare("DELETE FROM orders WHERE id = ? AND user_id = ?");
+    $del = $conn->prepare("DELETE FROM address WHERE id = ? AND user_id = ?");
     $del->execute([$addressId, $userId]);
   }
   echo json_encode(['status' => true]);
@@ -34,34 +34,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
       if ($action === 'edit_address') {
         $addressId = (int) $_POST['address_id'];
         if ($addressId > 0) {
-          $upd = $conn->prepare("UPDATE orders SET save_as = ?, house_block = ?, area_road = ?, address_details = ?, delivery_address = ? WHERE id = ? AND user_id = ?");
-          $upd->execute([$saveAs, $houseBlock, $areaRoad, $addressDetails, $deliveryAddress, $addressId, $userId]);
+          $upd = $conn->prepare("UPDATE address SET save_as = ?, house_block = ?, area_road = ?, city = ?, state = ?, pincode = ? WHERE id = ? AND user_id = ?");
+          $upd->execute([$saveAs, $houseBlock, $areaRoad, $city, $state, $areaCode, $addressId, $userId]);
           echo json_encode(['status' => true, 'message' => 'Address updated successfully', 'city' => $city, 'state' => $state, 'area_code' => $areaCode]);
           exit;
         }
       } else {
-        // Add new address dummy order
+        // Add new address
         $userStmt = $conn->prepare("SELECT full_name, phone FROM users WHERE id = ?");
         $userStmt->execute([$userId]);
         $u = $userStmt->fetch(PDO::FETCH_ASSOC);
 
-        $orderCode = 'ADDR-' . time();
-        $ins = $conn->prepare("INSERT INTO orders 
-          (order_code, user_id, customer_id, customer_name, customer_phone, delivery_address, cart_data, subtotal, total_amount, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, created_at, order_status, payment_method) 
-          VALUES (?, ?, ?, ?, ?, ?, '[]', 0, 0, 0, ?, ?, ?, ?, ?, ?, NOW(), 'address', 'address_only')");
+        $ins = $conn->prepare("INSERT INTO address 
+          (user_id, full_name, phone, house_block, area_road, city, state, pincode, save_as, created_at) 
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
         $ins->execute([
-          $orderCode,
-          $userId,
           $userId,
           $u['full_name'] ?? '',
           $u['phone'] ?? '',
-          $deliveryAddress,
-          $addressDetails,
           $houseBlock,
           $areaRoad,
-          $saveAs,
-          $u['full_name'] ?? '',
-          $u['phone'] ?? ''
+          $city,
+          $state,
+          $areaCode,
+          $saveAs
         ]);
         echo json_encode(['status' => true, 'message' => 'Address added successfully']);
         exit;
@@ -96,7 +92,7 @@ $user = $userStmt->fetch(PDO::FETCH_ASSOC);
 $fullname = $user ? $user['full_name'] : 'Guest';
 $profileImage = $user['profile_image'] ?? '';
 
-$stmt = $conn->prepare("SELECT * FROM orders WHERE user_id = ? ORDER BY id DESC");
+$stmt = $conn->prepare("SELECT * FROM address WHERE user_id = ? ORDER BY id DESC");
 $stmt->execute([$userId]);
 $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
@@ -435,8 +431,11 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         <!-- CONTENT -->
         <div class="col-lg-8">
-          <div class="mb-4">
-            <h5 class="fw-bold mb-1 Outfit">Saved Addresses</h5>
+          <div class="mb-4 d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 Outfit">Saved Addresses</h5>
+            <button class="btn btn-custom-primary rounded-3 px-3 py-2 fw-bold" onclick="openAddModal()">
+              <i class="fa fa-plus me-2"></i>Add Address
+            </button>
           </div>
 
           <div class="address-list">
@@ -456,7 +455,7 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
                   <div class="address-item-details">
                     <div class="address-item-title"><?= ucfirst(htmlspecialchars($address['save_as'] ?? 'Address')) ?></div>
                     <p class="address-item-text">
-                      <?= htmlspecialchars($address['house_block']) ?>, <?= htmlspecialchars($address['area_road']) ?>, <?= htmlspecialchars($address['address_details']) ?>
+                      <?= htmlspecialchars($address['house_block']) ?>, <?= htmlspecialchars($address['area_road']) ?>, <?= htmlspecialchars($address['city']) ?>, <?= htmlspecialchars($address['state']) ?> - <?= htmlspecialchars($address['pincode']) ?>
                     </p>
                   </div>
                   <div class="address-item-actions">
@@ -465,7 +464,9 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
                       data-saveas="<?= htmlspecialchars($address['save_as'] ?? '') ?>"
                       data-house="<?= htmlspecialchars($address['house_block'] ?? '') ?>"
                       data-area="<?= htmlspecialchars($address['area_road'] ?? '') ?>"
-                      data-details="<?= htmlspecialchars($address['address_details'] ?? '') ?>"><i class="fa fa-pencil"></i></button>
+                      data-city="<?= htmlspecialchars($address['city'] ?? '') ?>"
+                      data-state="<?= htmlspecialchars($address['state'] ?? '') ?>"
+                      data-pincode="<?= htmlspecialchars($address['pincode'] ?? '') ?>"><i class="fa fa-pencil"></i></button>
                     <button class="address-action-btn delete-address-btn" data-id="<?= $address['id'] ?>">
                       <i class="fa fa-trash-can"></i>
                     </button>
@@ -477,9 +478,6 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 <i class="fa-solid fa-location-dot fa-3x text-muted opacity-25 mb-3"></i>
                 <h5>No saved addresses yet</h5>
                 <p class="text-muted">Add your first address to get started.</p>
-                <a href="#" class="btn btn-custom-primary rounded-3 px-4 py-2 fw-bold mt-1" onclick="openAddModal()">
-                  <i class="fa fa-plus me-2"></i>Add Address
-                </a>
               </div>
             <?php endif; ?>
           </div>
@@ -575,11 +573,9 @@ $addresses = $stmt->fetchAll(PDO::FETCH_ASSOC);
         document.getElementById('formHouse').value = this.dataset.house;
         document.getElementById('formArea').value = this.dataset.area;
 
-        // Parse composed address_details back into city, state, area_code
-        const parts = (this.dataset.details || '').split(',').map(s => s.trim());
-        document.getElementById('formCity').value = parts[0] || '';
-        document.getElementById('formState').value = parts[1] || '';
-        document.getElementById('formAreaCode').value = parts[2] || '';
+        document.getElementById('formCity').value = this.dataset.city;
+        document.getElementById('formState').value = this.dataset.state;
+        document.getElementById('formAreaCode').value = this.dataset.pincode;
 
         let saveAs = this.dataset.saveas;
         if (saveAs.toLowerCase() === 'home') document.getElementById('typeHome').checked = true;

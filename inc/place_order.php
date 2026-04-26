@@ -102,6 +102,10 @@ $receiver_phone = trim($_POST['receiver_phone'] ?? '');
 $receiver_email = trim($_POST['receiver_email'] ?? '');
 $delivery_date = trim($_POST['delivery_date'] ?? '');
 $delivery_time = trim($_POST['delivery_time'] ?? '');
+$city = trim($_POST['city'] ?? '');
+$state = trim($_POST['state'] ?? '');
+$pincode = trim($_POST['pincode'] ?? '');
+$address_id = (int)($_POST['address_id'] ?? 0);
 $payment_method = trim($_POST['payment_method'] ?? 'cod');
 
 // Debug logging
@@ -123,7 +127,13 @@ if (!$house_block)
 if (!$area_road)
     $errors[] = "Apartment / Road / Area required.";
 if (!in_array($save_as, $allowed_save_as))
-    $errors[] = "Invalid 'Save As' value.";
+    $save_as = 'Home'; // Default if invalid
+if (!$city)
+    $errors[] = "City is required.";
+if (!$state)
+    $errors[] = "State is required.";
+if (!$pincode)
+    $errors[] = "Pincode is required.";
 if (!$receiver_name)
     $errors[] = "Receiver's name required.";
 if (!$receiver_phone || !preg_match('/^\+?[0-9]{7,15}$/', $receiver_phone)) {
@@ -215,7 +225,7 @@ try {
         $customer_email = $userData['email'] ?? '';
         $customer_phone = $userData['phone'] ?? '';
 
-        $delivery_address = ($house_block ? $house_block . ', ' : '') . ($area_road ? $area_road . ', ' : '') . $address_details;
+        $delivery_address = ($house_block ? $house_block . ', ' : '') . ($area_road ? $area_road . ', ' : '') . $city . ', ' . $state . ($pincode ? ' - ' . $pincode : '');
 
         // 🟢 Calculate total weight in KG (Universal)
         $totalWeightKg = 0;
@@ -243,9 +253,37 @@ try {
             $advance_amount = 0;
         }
 
+
+    // ✅ Ensure address exists in the address book (Auto-save)
+    try {
+        if ($address_id > 0) {
+            // Validate if this address belongs to the user
+            $checkAddr = $conn->prepare("SELECT id FROM address WHERE id = ? AND user_id = ? LIMIT 1");
+            $checkAddr->execute([$address_id, $user_id]);
+            if (!$checkAddr->fetch()) $address_id = 0; // Reset if invalid
+        }
+
+        if ($address_id <= 0) {
+            // Check if exact address already exists for this user
+            $checkAddr = $conn->prepare("SELECT id FROM address WHERE user_id = ? AND house_block = ? AND area_road = ? AND city = ? AND pincode = ? LIMIT 1");
+            $checkAddr->execute([$user_id, $house_block, $area_road, $city, $pincode]);
+            $existing = $checkAddr->fetch();
+            if ($existing) {
+                $address_id = $existing["id"];
+            } else {
+                // Save new address
+                $insAddr = $conn->prepare("INSERT INTO address (user_id, full_name, phone, house_block, area_road, city, state, pincode, save_as, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+                $insAddr->execute([$user_id, $receiver_name, $receiver_phone, $house_block, $area_road, $city, $state, $pincode, $address_id, $save_as]);
+                $address_id = $conn->lastInsertId();
+            }
+        }
+    } catch (Exception $e) {
+        error_log("Address linkage/auto-save failed: " . $e->getMessage());
+    }
+
         $stmt = $conn->prepare("INSERT INTO orders 
-            (order_code, user_id, customer_id, customer_name, customer_email, customer_phone, delivery_address, cart_data, subtotal, total_amount, advance_amount, total_weight_kg, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+            (order_code, user_id, customer_id, customer_name, customer_email, customer_phone, delivery_address, cart_data, subtotal, total_amount, advance_amount, total_weight_kg, number_of_boxes, address_details, house_block, area_road, delivery_city, delivery_state, delivery_pincode, address_id, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
 
         $stmt->execute([
             $order_code,
@@ -264,7 +302,10 @@ try {
             $address_details,
             $house_block,
             $area_road,
-            $save_as,
+            $city,
+            $state,
+            $pincode,
+            $address_id, $save_as,
             $receiver_name,
             $receiver_phone,
             $delivery_date,
@@ -412,12 +453,37 @@ try {
     $customer_email = $userData['email'] ?? '';
     $customer_phone = $userData['phone'] ?? '';
 
-    $delivery_address = ($house_block ? $house_block . ', ' : '') . ($area_road ? $area_road . ', ' : '') . $address_details;
+    $delivery_address = ($house_block ? $house_block . ', ' : '') . ($area_road ? $area_road . ', ' : '') . $city . ', ' . $state . ($pincode ? ' - ' . $pincode : '');
 
     // ✅ अब order insert करो
-    $stmt = $conn->prepare("INSERT INTO orders 
-    (order_code, user_id, customer_id, customer_name, customer_email, customer_phone, delivery_address, cart_data, subtotal, total_amount, advance_amount, total_weight_kg, number_of_boxes, address_details, house_block, area_road, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+    // ✅ Ensure address exists in the address book (Auto-save)
+    try {
+        if ($address_id > 0) {
+            // Validate if this address belongs to the user
+            $checkAddr = $conn->prepare("SELECT id FROM address WHERE id = ? AND user_id = ? LIMIT 1");
+            $checkAddr->execute([$address_id, $user_id]);
+            if (!$checkAddr->fetch()) $address_id = 0; // Reset if invalid
+        }
+
+        if ($address_id <= 0) {
+            // Check if exact address already exists for this user
+            $checkAddr = $conn->prepare("SELECT id FROM address WHERE user_id = ? AND house_block = ? AND area_road = ? AND city = ? AND pincode = ? LIMIT 1");
+            $checkAddr->execute([$user_id, $house_block, $area_road, $city, $pincode]);
+            $existing = $checkAddr->fetch();
+            if ($existing) {
+                $address_id = $existing["id"];
+            } else {
+                // Save new address
+                $insAddr = $conn->prepare("INSERT INTO address (user_id, full_name, phone, house_block, area_road, city, state, pincode, save_as, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+                $insAddr->execute([$user_id, $receiver_name, $receiver_phone, $house_block, $area_road, $city, $state, $pincode, $save_as]);
+                $address_id = $conn->lastInsertId();
+            }
+        }
+    } catch (Exception $e) {
+        error_log("Address linkage/auto-save failed: " . $e->getMessage());
+    }
+        $stmt = $conn->prepare("INSERT INTO orders (order_code, user_id, customer_id, customer_name, customer_email, customer_phone, delivery_address, cart_data, subtotal, total_amount, advance_amount, total_weight_kg, number_of_boxes, address_details, house_block, area_road, delivery_city, delivery_state, delivery_pincode, address_id, save_as, receiver_name, receiver_phone, delivery_date, delivery_time, payment_method, created_at) 
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
 
     $stmt->execute([
         $order_code,
@@ -436,7 +502,10 @@ try {
         $address_details,
         $house_block,
         $area_road,
-        $save_as,
+        $city,
+        $state,
+        $pincode,
+        $address_id, $save_as,
         $receiver_name,
         $receiver_phone,
         $delivery_date,
@@ -460,7 +529,9 @@ try {
         ]);
     }
 
-    // Handle payment based on method
+    
+    
+// Handle payment based on method
     // Pass full subtotal for COD, advance_amount for others
     $paymentAmount = ($payment_method === 'cod') ? $subtotal : $advance_amount;
     $paymentResponse = handlePayment($payment_method, $paymentAmount, $order_code, $user_id);

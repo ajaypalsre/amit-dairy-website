@@ -739,9 +739,13 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
       $stmt->execute([$_SESSION['user_id']]);
       $user = $stmt->fetch(PDO::FETCH_ASSOC);
       if ($user) {
-        $receiver_name = $user['full_name'];
         $receiver_phone = $user['phone'];
       }
+
+      // Fetch saved addresses
+      $addrStmt = $conn->prepare("SELECT * FROM address WHERE user_id = ? ORDER BY id DESC");
+      $addrStmt->execute([$_SESSION['user_id']]);
+      $savedAddresses = $addrStmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     // Get blocked dates and time slots
@@ -989,6 +993,7 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
     <div class="modal fade" id="checkoutModal" tabindex="-1" aria-labelledby="checkoutModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <form id="placeOrderForm" method="post" class="modal-content border-0 shadow rounded-4 bg-white">
+          <input type="hidden" name="address_id" id="modal_address_id" value="">
           <div class="modal-body p-4">
             <div class="mb-4">
               <div class="d-flex align-items-start">
@@ -1000,20 +1005,72 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
               </div>
             </div>
 
+            <!-- Address Selection -->
+            <?php if (!empty($savedAddresses)): ?>
+              <div class="mb-4">
+                <label class="form-label small fw-bold">Select Saved Address</label>
+                <div class="d-flex flex-nowrap overflow-auto gap-3 pb-2 address-selection-container">
+                  <?php foreach ($savedAddresses as $addr): ?>
+                    <div class="address-card-lite p-3 rounded-3 border flex-shrink-0" 
+                         style="min-width: 200px; cursor: pointer; transition: 0.3s;"
+                         data-id="<?= $addr['id'] ?>"
+                         data-house="<?= htmlspecialchars($addr['house_block']) ?>"
+                         data-area="<?= htmlspecialchars($addr['area_road']) ?>"
+                         data-city="<?= htmlspecialchars($addr['city']) ?>"
+                         data-state="<?= htmlspecialchars($addr['state']) ?>"
+                         data-pincode="<?= htmlspecialchars($addr['pincode']) ?>"
+                         data-saveas="<?= htmlspecialchars($addr['save_as']) ?>"
+                         data-name="<?= htmlspecialchars($addr['full_name']) ?>"
+                         data-phone="<?= htmlspecialchars($addr['phone']) ?>"
+                         onclick="selectSavedAddress(this)">
+                      <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="badge bg-light text-dark border"><?= htmlspecialchars($addr['save_as']) ?></span>
+                      </div>
+                      <div class="small text-truncate"><?= htmlspecialchars($addr['house_block']) . ', ' . htmlspecialchars($addr['area_road']) ?></div>
+                      <div class="small text-muted"><?= htmlspecialchars($addr['city']) . ', ' . htmlspecialchars($addr['state']) ?></div>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+              </div>
+            <?php endif; ?>
+
             <!-- Address Fields -->
-            <div class="mb-3">
-              <input type="text" class="form-control rounded-3" name="address_details"
-                placeholder="e.g. Landmark, Near City Mall" required autocapitalize="words">
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label class="form-label small">House/Flat/Block <span class="text-danger">*</span></label>
+                <input type="text" class="form-control rounded-3" name="house_block" id="modal_house" 
+                       placeholder="e.g. Flat 101" required autocapitalize="words">
+              </div>
+              <div class="col-6">
+                <label class="form-label small">Apartment/Road/Area <span class="text-danger">*</span></label>
+                <input type="text" class="form-control rounded-3" name="area_road" id="modal_area" 
+                       placeholder="e.g. Sector 15" required autocapitalize="words">
+              </div>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-4">
+                <label class="form-label small">City <span class="text-danger">*</span></label>
+                <input type="text" class="form-control rounded-3" name="city" id="modal_city" 
+                       placeholder="e.g. Mohali" required autocapitalize="words">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">State <span class="text-danger">*</span></label>
+                <input type="text" class="form-control rounded-3" name="state" id="modal_state" 
+                       placeholder="e.g. Punjab" required autocapitalize="words">
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small">Pincode <span class="text-danger">*</span></label>
+                <input type="text" class="form-control rounded-3" name="pincode" id="modal_pincode" 
+                       placeholder="e.g. 140301" required maxlength="6" pattern="[0-9]{6}"
+                       oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+              </div>
             </div>
 
             <div class="mb-3">
-              <label class="form-label small">House / Flat / Block No.</label>
-              <input type="text" class="form-control rounded-3" name="house_block" placeholder="e.g. Flat 101, B-Block" required autocapitalize="words">
-            </div>
-
-            <div class="mb-3">
-              <label class="form-label small">Apartment / Road / Area</label>
-              <input type="text" class="form-control rounded-3" name="area_road" placeholder="e.g. Sector 15, MG Road" required autocapitalize="words">
+              <label class="form-label small">Landmark / Extra Details</label>
+              <input type="text" class="form-control rounded-3" name="address_details" id="modal_details"
+                placeholder="e.g. Near City Mall" autocapitalize="words">
             </div>
 
             <!-- Save As Buttons -->
@@ -1022,8 +1079,8 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
               <?php foreach (['Home', 'Work', 'Friends & Family', 'Others'] as $option): ?>
                 <div>
                   <input type="radio" class="btn-check" name="save_as"
-                    id="<?= strtolower(str_replace(' ', '_', $option)) ?>" value="<?= $option ?>" <?= $option === 'Home' ? 'checked' : '' ?>>
-                  <label class="btn-save px-3" for="<?= strtolower(str_replace(' ', '_', $option)) ?>">
+                    id="save_as_<?= strtolower(str_replace(' ', '_', $option)) ?>" value="<?= $option ?>" <?= $option === 'Home' ? 'checked' : '' ?>>
+                  <label class="btn-save px-3" for="save_as_<?= strtolower(str_replace(' ', '_', $option)) ?>">
                     <?= $option ?>
                   </label>
                 </div>
@@ -1211,6 +1268,33 @@ if (isset($_GET['payment']) && $_GET['payment'] === 'success') {
     </div>
 
     <script>
+      function selectSavedAddress(elem) {
+        // Toggle visual selection
+        document.querySelectorAll('.address-card-lite').forEach(card => {
+          card.classList.remove('border-warning', 'bg-light');
+          card.style.borderColor = '#dee2e6';
+        });
+        elem.classList.add('border-warning', 'bg-light');
+        elem.style.borderColor = '#ffc107';
+
+        // Auto-fill form
+        document.getElementById('modal_house').value = elem.dataset.house;
+        document.getElementById('modal_area').value = elem.dataset.area;
+        document.getElementById('modal_city').value = elem.dataset.city;
+        document.getElementById('modal_state').value = elem.dataset.state;
+        document.getElementById('modal_pincode').value = elem.dataset.pincode;
+        document.getElementById('modal_address_id').value = elem.dataset.id;
+        
+        // Find and select save_as radio
+        const saveAs = elem.dataset.saveas;
+        const radio = document.querySelector(`input[name="save_as"][value="${saveAs}"]`);
+        if (radio) radio.checked = true;
+
+        // Optionally update receiver info if matched
+        if (elem.dataset.name) document.querySelector('input[name="receiver_name"]').value = elem.dataset.name;
+        if (elem.dataset.phone) document.querySelector('input[name="receiver_phone"]').value = elem.dataset.phone;
+      }
+
       document.addEventListener('DOMContentLoaded', function () {
         // Autocapitalize first letter of all text fields in checkout form
         document.querySelectorAll('#placeOrderForm input[type="text"]:not([name="receiver_phone"]):not([name="delivery_date"])').forEach(input => {
